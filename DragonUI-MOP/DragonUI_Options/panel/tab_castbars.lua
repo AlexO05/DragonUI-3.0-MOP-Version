@@ -12,7 +12,7 @@ local addon = DragonUI
 if not addon then return end
 
 local LO = addon.LO
-local LO = LO or setmetatable({}, { __index = function(_, k) return k end })
+
 local C = addon.PanelControls
 local Panel = addon.OptionsPanel
 

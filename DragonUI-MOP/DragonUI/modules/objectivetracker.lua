@@ -815,10 +815,10 @@ local function build()
     -- tracker lives on it, so in editor mode there is no child button left to steal a drag.
     anchor = CreateFrame("Frame", "DragonUI_QuestTrackerFrame", UIParent)
     anchor:SetSize(CONTAINER_W, 32)
-    anchor:SetFrameStrata("FULLSCREEN")
-    anchor:SetFrameLevel(100)
+    anchor:SetFrameStrata("LOW")
+    anchor:SetFrameLevel(1)
     anchor:EnableMouse(false)
-    anchor:SetMovable(false)
+    anchor:SetMovable(true)
     anchor:RegisterForDrag("LeftButton")
     anchor:SetScript("OnDragStart", function(self)
         self:StartMoving()
@@ -1090,23 +1090,35 @@ local function registerEditor()
         configPath = nil, -- saved by the anchor's OnDragStop
         -- Held visible while positioning even with nothing tracked, or there is nothing to grab.
         showTest = function()
-            OT.editing = true
-            anchor:SetMovable(true)
-            anchor:EnableMouse(true)
-            -- The fade engine may have it hidden; positioning something invisible is no good.
-            if addon.VisibilityFade and addon.VisibilityFade.Reset then
-                addon.VisibilityFade.Reset("questtracker", 1)
-            end
-            OT.Refresh()
-        end,
+         OT.editing = true
+         if frame then frame:EnableMouse(false) end
+         anchor:SetFrameStrata("FULLSCREEN_DIALOG")
+        anchor:SetFrameLevel(200)
+         anchor:SetMovable(true)
+         anchor:EnableMouse(true)
+         if addon.VisibilityFade and addon.VisibilityFade.Reset then
+             addon.VisibilityFade.Reset("questtracker", 1)
+         end
+         OT.Refresh()
+     end,
         hideTest = function()
             OT.editing = nil
+            anchor:SetFrameStrata("LOW")
+            anchor:SetFrameLevel(1)
             anchor:SetMovable(false)
             anchor:EnableMouse(false)
             OT.Refresh()
             if addon.VisibilityFade then addon.VisibilityFade.Update("questtracker") end
         end,
-        onShow = function() anchor:SetClampedToScreen(true) end,
+       onShow = function()
+         if frame then frame:EnableMouse(false) end
+         anchor:SetFrameStrata("FULLSCREEN_DIALOG")
+            anchor:SetFrameLevel(200)
+         anchor:Show()
+         anchor:SetClampedToScreen(true)
+         anchor:SetMovable(true)
+         anchor:EnableMouse(true)
+     end,
         onNudge = function() savePosition() end,
         resetPosition = function()
             local config = addon.db and addon.db.profile and addon.db.profile.questtracker
@@ -1125,6 +1137,8 @@ local function registerEditor()
         end,
         onHide = function()
             anchor:SetClampedToScreen(false)
+            anchor:SetFrameStrata("LOW")
+            anchor:SetFrameLevel(1)
             savePosition()
         end,
         module = TrackerModule,

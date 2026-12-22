@@ -21,6 +21,8 @@ addon.RELEASE_VERSION = GetAddOnMetadata("DragonUI", "Version")
 -- ============================================================================
 
 -- Recursively copy tables
+
+
 function addon.DeepCopy(source, target)
     target = target or {}
     for key, value in pairs(source) do

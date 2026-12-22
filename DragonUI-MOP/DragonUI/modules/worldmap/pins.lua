@@ -32,7 +32,17 @@ local pendingQuestFlash, pendingQuestFlashUntil
 -- ============================================================================
 -- LANDMARKS AND QUEST POIS
 -- ============================================================================
-
+local function WorldMap_GetPOITextureCoords(index)
+    if _G.GetPOITextureCoords then
+        return _G.GetPOITextureCoords(index)
+    end
+    -- Fallback math for standard 16-column POI icon sheet
+    local x1 = (math.fmod(index - 1, 16)) / 16
+    local x2 = x1 + 1 / 16
+    local y1 = math.floor((index - 1) / 16) / 16
+    local y2 = y1 + 1 / 16
+    return x1, x2, y1, y2
+end
 function WM.SetPOIIcon(texture, index)
     local x1, x2, y1, y2 = WorldMap_GetPOITextureCoords(index)
     texture:SetTexture(POI_SHEET)

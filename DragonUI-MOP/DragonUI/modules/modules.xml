@@ -81,10 +81,10 @@
     <Script file="equipmentcompare.lua"/>
 
     <!-- Retail-style character window reskin -->
-    <Include file="characterpanel\characterpanel.xml"/>
+    <!--Include file="characterpanel\characterpanel.xml"/-->
 
     <!-- Retail-style inspect window reskin (after characterpanel: reuses its chrome, tabs and slot art) -->
-    <Script file="inspectframe.lua"/>
+    <!--Script file="inspectframe.lua"/-->
 
     <!-- Retail-style dressing room reskin (after characterpanel: reuses its chrome and model art) -->
     <Script file="dressupframe.lua"/>
@@ -102,7 +102,7 @@
     <Script file="mail.lua"/>
 
     <!-- Spellbook module (own window; takes over the book's keys, micro button and Blizzard's frame after login) -->
-    <Include file="spellbook\spellbook.xml"/>
+    <!-- <Include file="spellbook\spellbook.xml"/> -->
     <!-- Professions module (Forever professions window built on Blizzard's TradeSkillFrame) -->
     <Include file="professions\professions.xml"/>
 
@@ -110,7 +110,7 @@
     <Script file="chatmods.lua"/>
     
     <!-- Bag item usability tint (shared by bagster and bags_skin; must load before both) -->
-    <Script file="bags_usability.lua"/>
+    <!--Script file="bags_usability.lua"/-->
 
     <!-- Retail new-item glow (shared by bagster and bags_skin; must load before both) -->
     <Script file="bags_newitems.lua"/>
@@ -128,10 +128,10 @@
     <Script file="altmoney.lua"/>
 
     <!-- Retail-style world map -->
-    <Include file="worldmap\worldmap.xml"/>
+    <!--Include file="worldmap\worldmap.xml"/-->
 
     <!-- Talents module -->
-    <Include file="talents\talents.xml"/>
+    <!-- <Include file="talents\talents.xml"/-->
 
     <!-- Version Check module (cross-player version broadcast) -->
     <Script file="versioncheck_signature.lua"/>

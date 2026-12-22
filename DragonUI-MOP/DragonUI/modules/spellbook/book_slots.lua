@@ -8,7 +8,7 @@ local floor, max, ipairs, pairs, next = math.floor, math.max, ipairs, pairs, nex
 local tip = GameTooltip
 
 local cards, headers = {}, {}
-
+IsSelectedSpell = IsSelectedSpell or IsSelectedSpellBookItem
 local GRID = Book.GRID
 local TEXT_LEFT, TEXT_RIGHT = GRID.iconButton + 10, 4
 local TEXT_W = GRID.cardW - TEXT_LEFT - TEXT_RIGHT
@@ -536,7 +536,7 @@ function Book.CardEnter(card)
     if shown.grey then
         greyTooltip(shown)
     elseif indexHolds(card) then
-        keepFresh = tip:SetSpell(shown.index, shown.book)
+        keepFresh = tip:SetSpellBookItem(shown.index, shown.book)
     elseif shown.spellID then
         tip:SetHyperlink("spell:" .. shown.spellID)
     else

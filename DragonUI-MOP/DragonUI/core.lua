@@ -20,6 +20,18 @@ _G.DragonUI = addon
 local L = addon.L
 
 -- 3.3.5a -> 5.4.8 Compatibility Shims
+
+if not LootSlotIsCoin and GetLootSlotType then
+    function LootSlotIsCoin(slot)
+        return GetLootSlotType(slot) == (LOOT_SLOT_MONEY or 2)
+    end
+end
+
+if not CP then
+    CP = {}
+end
+CP.ModernizeCloseButton = CP.ModernizeCloseButton or function() end
+addon.IsUnusableItemTintEnabled = addon.IsUnusableItemTintEnabled or function() return false end
 if not GetNumPartyMembers then
     function GetNumPartyMembers()
         return GetNumSubgroupMembers()
@@ -87,6 +99,7 @@ local fixFrame = CreateFrame("Frame")
 fixFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
 fixFrame:SetScript("OnEvent", function(self)
     local elapsed = 0
+    if InCombatLockdown() then return end
     self:SetScript("OnUpdate", function(_, delta)
         elapsed = elapsed + delta
         if elapsed < 1 then return end
@@ -112,10 +125,15 @@ fixFrame:SetScript("OnEvent", function(self)
 
         -- Lock Target of Target back under the Target Frame
         if TargetFrameToT and TargetFrame then
+            local locking = false
             local function LockToT()
-                if TargetFrameToT:GetPoint() ~= "BOTTOMRIGHT" then
+                if locking or InCombatLockdown() then return end
+                local point, relativeTo, relativePoint, x, y = TargetFrameToT:GetPoint()
+                if point ~= "BOTTOMRIGHT" or relativeTo ~= TargetFrame or relativePoint ~= "BOTTOMRIGHT" or x ~= -15 or y ~= -10 then
+                    locking = true
                     TargetFrameToT:ClearAllPoints()
                     TargetFrameToT:SetPoint("BOTTOMRIGHT", TargetFrame, "BOTTOMRIGHT", -15, -10)
+                    locking = false
                 end
             end
 

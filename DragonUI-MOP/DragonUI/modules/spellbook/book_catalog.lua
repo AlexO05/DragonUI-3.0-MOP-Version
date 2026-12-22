@@ -5,7 +5,7 @@ local Book = addon.SpellbookModule
 
 local ipairs, pairs, tonumber, sort, char = ipairs, pairs, tonumber, table.sort, string.char
 local band = bit.band
-
+local GetSpellName = GetSpellName or GetSpellBookItemName
 local NONE = {}
 
 -- Filters and search ------------------------------------------------------------------------------
@@ -61,7 +61,7 @@ function Book.PetBook()
     local count, token = HasPetSpells()
     if count and count > 0 then return count, token end
 end
-
+local GetSpellName = GetSpellName or GetSpellBookItemName
 function Book.ReadSlot(index, book)
     local name, sub = GetSpellName(index, book)
     local texture = name and GetSpellTexture(index, book)
@@ -114,16 +114,20 @@ end
 
 -- The client already knows the top-rank slots; rank text differs by locale and is never read.
 function Book.ReadTab(tab, allRanks)
-    local _, _, offset, count, topOffset, topCount = GetSpellTabInfo(tab)
-    local firstSlot = offset + 1
-    if not allRanks then offset, count = topOffset, topCount end
+    local _, _, offset, count = GetSpellTabInfo(tab)
+    if type(offset) ~= "number" or type(count) ~= "number" then
+        return {}
+    end
+
     local shelf = {}
     for slot = offset + 1, offset + count do
         local index = slot
-        if not allRanks then index = GetKnownSlotFromHighestRankSlot(slot) end
+        -- Only use highest-rank lookup if the client actually has that WotLK API
+        if not allRanks and GetKnownSlotFromHighestRankSlot then
+            index = GetKnownSlotFromHighestRankSlot(slot)
+        end
         local entry = index and index > 0 and Book.ReadSlot(index, "spell")
         if entry then
-            if not allRanks and not entry.passive then entry.lower = lowerRanks(entry, firstSlot) end
             shelf[#shelf + 1] = entry
         end
     end
@@ -493,9 +497,11 @@ function Book.ClassSections(filters)
         if tree then placed[tree] = true end
         shelves[#shelves + 1] = { tree = tree, title = (GetSpellTabInfo(tab)), learned = onlyKept(spells, filters) }
     end
-    for _, shelf in ipairs(shelves) do
-        for tree = 1, 3 do
-            if not shelf.tree and not placed[tree] and shelf.title == GetTalentTabInfo(tree) then
+for _, shelf in ipairs(shelves) do
+        for tree = 1, (GetNumSpecializations and GetNumSpecializations() or 3) do
+            local specName = GetTalentTabInfo and GetTalentTabInfo(tree)
+                or (GetSpecializationInfo and select(2, GetSpecializationInfo(tree)))
+            if not shelf.tree and not placed[tree] and shelf.title == specName then
                 shelf.tree, placed[tree] = tree, true
             end
         end

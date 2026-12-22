@@ -5,7 +5,7 @@ local Book = addon.SpellbookModule
 
 local ipairs, pairs, next, tonumber, wipe = ipairs, pairs, next, tonumber, wipe
 local strlower = string.lower
-
+GetSpellName = GetSpellName or GetSpellBookItemName
 local BUTTON_PREFIXES = { "ActionButton", "BonusActionButton", "MultiBarBottomLeftButton",
     "MultiBarBottomRightButton", "MultiBarRightButton", "MultiBarLeftButton" }
 

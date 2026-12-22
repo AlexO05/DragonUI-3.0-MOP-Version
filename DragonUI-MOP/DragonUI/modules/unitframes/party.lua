@@ -1890,6 +1890,9 @@ local function SetupPartyHooks()
     end)
 
     -- Additional hook for party member updates (compatible with 3.3.5a)
+    local function GetPartyMember(index)
+    return UnitExists("party" .. index)
+end
     hooksecurefunc("PartyMemberFrame_OnEvent", function(frame, event, eventUnit)
         -- 3.3.5a shows the role icon only on PARTY_MEMBERS_CHANGED, which a /reload never fires.
         if UnitExists("party" .. frame:GetID()) then

@@ -2,6 +2,8 @@
 
 local addon = select(2, ...)
 local CP = addon.CharacterPanel
+addon.CharacterPanel = addon.CharacterPanel or {}
+addon.CharacterPanel.ModernizeCloseButton = addon.CharacterPanel.ModernizeCloseButton or function() end
 
 local DressUpModule = { initialized = false, applied = false }
 
@@ -79,17 +81,23 @@ local function buildStage(frame)
     local model = _G.DressUpModel
     if not model then return end
     stage = CreateFrame("Frame", nil, frame)
+    if CP then
     stage:SetSize(CP.FULL_ART_W, CP.MODEL_H)
+    end
     stage:SetPoint("TOPLEFT", frame, "TOPLEFT", VIEW_X, VIEW_Y)
     stage:SetFrameLevel(model:GetFrameLevel())
     model:SetFrameLevel(model:GetFrameLevel() + 1)
+    if CP then
     raceArt, raceShade = CP.CreateRaceBackdrop(stage, true)
+    end
 end
 
 -- On a child frame: in the window's own BORDER layer the rim would tie with the title streaks.
 local function buildRim(frame)
     well = CreateFrame("Frame", nil, frame)
+    if CP then
     CP.DrawPaneBorder(well, well, RIM_OUTSET)
+    end
 end
 
 -- FontStrings have no frame level: left on the window, the metal's OVERLAY covers the title.
@@ -148,7 +156,9 @@ local function styleRotateButtons()
         left:ClearAllPoints()
         left:SetPoint("TOPLEFT", well, "TOPLEFT", 0, 0)
     end
+    if CP then
     if not CP.StyleModelButton then return end
+    end
     -- Same glyph pairing as the character panel: retail names the arrows the other way round.
     if left then CP.StyleModelButton(left, "common-icon-rotateright") end
     if right then CP.StyleModelButton(right, "common-icon-rotateleft") end
@@ -176,14 +186,18 @@ local function openMenu(self)
 end
 
 local function buildCog(frame)
+    if CP then
     if not (CP.CreateSettingsCog and addon.Menu) then return end
     CP.CreateSettingsCog("DragonUIDressUpSettingsCog", frame, _G.DressUpFrameCloseButton, openMenu)
+    end
     local description = _G.DressUpFrameDescriptionText
     if description then description:SetWidth(DESCRIPTION_W) end
 end
 
 local function refresh()
+    if CP then
     CP.TintWindowChrome(chrome)
+    end
     paintArt()
 end
 
@@ -198,13 +212,17 @@ local function build()
     frame._duiSkinned = true
 
     hideStockArt(frame)
+    if CP then
     chrome = CP.BuildWindowChrome(frame, LEFT, TOP, RIGHT, BOTTOM)
+    end
 
     local portrait = _G.DressUpFramePortrait
     -- Blizzard's BACKGROUND would tie with the rock; same-layer order is random on 3.3.5a.
     if portrait then portrait:SetDrawLayer("ARTWORK") end
+    if CP then
     CP.FitWindowPortrait(portrait, chrome)
     CP.ModernizeCloseButton(_G.DressUpFrameCloseButton, chrome)
+    end
     liftTitle(frame)
 
     fitArt()
