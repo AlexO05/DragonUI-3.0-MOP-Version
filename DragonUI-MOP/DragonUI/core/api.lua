@@ -302,8 +302,9 @@ function addon.CreateUIFrame(width, height, frameName)
         end
     end)
 
-    frame:SetFrameLevel(100)
-    frame:SetFrameStrata('FULLSCREEN')
+    frame:SetFrameLevel(1)
+    frame:SetFrameStrata('LOW')
+    frame:Hide()
 
     -- Create nineslice overlay (DragonflightUI style)
     AddNineslice(frame)

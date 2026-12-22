@@ -3610,6 +3610,10 @@ end
 
 -- Public API for options
 function addon.RefreshMainbarsSystem()
+
+    if SkinSecondaryActionBars then
+    SkinSecondaryActionBars()
+end
     if not IsModuleEnabled() then
         addon:ShouldDeferModuleDisable("mainbars", MainbarsModule)
         return
@@ -3702,6 +3706,9 @@ local function SkinSecondaryActionBars()
         "MultiBarLeftButton",
     }
 
+    local buttonsDb = addon.db and addon.db.profile and addon.db.profile.buttons
+    local hideBg = buttonsDb and (buttonsDb.hide_slot_backgrounds or buttonsDb.only_actionbackground)
+
     for _, prefix in ipairs(barPrefixes) do
         for i = 1, 12 do
             local btn = _G[prefix .. i]
@@ -3713,14 +3720,29 @@ local function SkinSecondaryActionBars()
                     normal:SetAlpha(1)
                 end
 
-                -- Add a dark background behind empty slots if missing
+                -- Hide/show Blizzard's default FloatingBG texture
+                local fbg = _G[prefix .. i .. "FloatingBG"]
+                if fbg then
+                    if hideBg then
+                        fbg:Hide()
+                    else
+                        fbg:Show()
+                    end
+                end
+
+                -- Respect Hide Button Backgrounds / Main Bar Only Background for custom bg
                 if not btn.DragonUIBG then
                     local bg = btn:CreateTexture(nil, "BACKGROUND")
                     bg:SetAllPoints(btn)
                     bg:SetTexture(0, 0, 0, 0.5)
                     btn.DragonUIBG = bg
                 end
-                btn.DragonUIBG:Show()
+
+                if hideBg then
+                    btn.DragonUIBG:Hide()
+                else
+                    btn.DragonUIBG:Show()
+                end
             end
         end
     end

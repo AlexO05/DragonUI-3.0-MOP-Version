@@ -206,17 +206,27 @@ local function SkinButton(button)
     end
     -- Same slot fill rule as pet/stance in buttons.lua.
     local buttonsDb = addon.db and addon.db.profile and addon.db.profile.buttons
-    if buttonsDb and (buttonsDb.hide_slot_backgrounds or buttonsDb.only_actionbackground) then
+    local hideBg = buttonsDb and (buttonsDb.hide_slot_backgrounds or buttonsDb.only_actionbackground)
+    local name = button:GetName()
+    local floatingBG = name and _G[name .. "FloatingBG"]
+
+    if hideBg then
         button.background:Hide()
+        if floatingBG then
+            floatingBG:Hide()
+        end
     else
         button.background:Show()
+        if floatingBG then
+            floatingBG:Show()
+        end
     end
 
     -- parent+1 (not button+1) keeps the spiral under the border.
     button.cooldown:ClearAllPoints()
     button.cooldown:SetPoint('TOPRIGHT', button, -1, -1)
     button.cooldown:SetPoint('BOTTOMLEFT', button, 1, 1)
-    button.cooldown:SetFrameLevel(button:GetParent():GetFrameLevel() + 1)
+    button.cooldown:SetFrameLevel(button:GetParent():GetFrameLevel() + 2)
 end
 
 -- ============================================================================

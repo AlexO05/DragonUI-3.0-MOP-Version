@@ -80,7 +80,8 @@ local function StopCountdown(cooldown, blankText)
 end
 
 function addon.CooldownText:UpdateText(elapsed)
-    if not self:GetParent().action or not self.remain then
+    local parent = self:GetParent()
+    if not self.remain or not parent or (not parent.action and not (parent.GetID and parent:GetID() > 0)) then
         return
     end
 
@@ -121,7 +122,13 @@ function addon.CooldownText:OnSetCooldown(start, duration)
     -- The metatable hook fires for ALL CooldownFrame:SetCooldown calls.
     -- Buff frames lack .action, and processing them causes unnecessary
     -- SetPoint/Show calls that interfere with the sweep animation.
-    if not self:GetParent() or not self:GetParent().action then
+
+
+    local parent = self:GetParent()
+    --local pName = parent and parent.GetName and parent:GetName()
+
+
+    if not parent or not parent.action then
         return
     end
 
@@ -157,6 +164,10 @@ function addon.CooldownText:OnSetCooldown(start, duration)
     end
 
     local showText = moduleDb.enabled and start > 0 and duration > db.min_duration
+
+
+
+
     if not showText then
         StopCountdown(self)
         return
@@ -240,6 +251,13 @@ function addon.InitializeCooldowns()
         hooksecurefunc(cooldownMethods, 'SetCooldown', addon.CooldownText.OnSetCooldown)
         isHooked = true
     end
+    if CooldownFrame_SetTimer then
+    hooksecurefunc('CooldownFrame_SetTimer', function(cooldown, start, duration, enable)
+        if cooldown and enable and enable > 0 then
+            addon.CooldownText.OnSetCooldown(cooldown, start, duration)
+        end
+    end)
+end
 
     -- =========================================================================
     -- BUFF/DEBUFF SWEEP ANIMATION PROTECTION (taint-safe)
@@ -299,3 +317,47 @@ function addon.InitializeCooldowns()
     ProtectAuraCooldownsForFrame("FocusFrame")
 end
 
+
+--[[
+local cdUpdateFrame = CreateFrame("Frame")
+cdUpdateFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
+cdUpdateFrame:RegisterEvent("ACTIONBAR_SLOT_CHANGED")
+cdUpdateFrame:RegisterEvent("ACTIONBAR_UPDATE_COOLDOWN")
+cdUpdateFrame:RegisterEvent("SPELL_UPDATE_COOLDOWN")
+cdUpdateFrame:SetScript("OnEvent", function(self, event)
+    local moduleDb = addon.db and addon.db.profile and addon.db.profile.modules and addon.db.profile.modules.cooldowns
+    local db = addon.db and addon.db.profile and addon.db.profile.buttons and addon.db.profile.buttons.cooldown
+    if not moduleDb or not moduleDb.enabled or not db then
+        return
+    end
+
+    local prefixes = {
+        "ActionButton",
+        "BonusActionButton",
+        "MultiBarBottomLeftButton",
+        "MultiBarBottomRightButton",
+        "MultiBarRightButton",
+        "MultiBarLeftButton",
+    }
+
+    local forceRefresh = (event == "ACTIONBAR_SLOT_CHANGED" or event == "PLAYER_ENTERING_WORLD")
+
+    for _, prefix in ipairs(prefixes) do
+        for i = 1, 12 do
+            local btn = _G[prefix .. i]
+            local cd = _G[prefix .. i .. "Cooldown"]
+            local actionId = btn and (btn.action or (ActionButton_GetPagedID and ActionButton_GetPagedID(btn)))
+            if btn and cd and actionId and actionId > 0 then
+                if forceRefresh then
+                    cd._dui_cdStart = nil
+                    cd._dui_cdDur = nil
+                end
+                local start, duration, enable = GetActionCooldown(actionId)
+                if enable and enable > 0 and start and duration and duration > 0 then
+                    addon.CooldownText.OnSetCooldown(cd, start, duration)
+                end
+            end
+        end
+    end
+end)
+]]

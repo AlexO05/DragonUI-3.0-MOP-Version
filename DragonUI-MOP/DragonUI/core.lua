@@ -99,10 +99,10 @@ local fixFrame = CreateFrame("Frame")
 fixFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
 fixFrame:SetScript("OnEvent", function(self)
     local elapsed = 0
-    if InCombatLockdown() then return end
     self:SetScript("OnUpdate", function(_, delta)
         elapsed = elapsed + delta
         if elapsed < 1 then return end
+        if InCombatLockdown() then return end -- wait until combat ends
         self:SetScript("OnUpdate", nil)
 
         for name, frame in pairs(_G) do
@@ -110,6 +110,7 @@ fixFrame:SetScript("OnEvent", function(self)
                 and name:match("^DragonUI_")
                 and type(frame) == "table"
                 and frame.GetFrameStrata
+                and not (frame.IsProtected and frame:IsProtected())
                 and frame:GetFrameStrata() == "FULLSCREEN"
                 and frame:GetFrameLevel() == 100
             then

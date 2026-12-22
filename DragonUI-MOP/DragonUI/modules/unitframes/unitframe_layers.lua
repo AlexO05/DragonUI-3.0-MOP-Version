@@ -100,23 +100,13 @@ end
 
 -- Unclamped amounts: all incoming heals, the player's own casted heals on this unit, total absorb.
 local function incomingFor(unit)
-    local guid = unit and UnitGUID(unit)
-    if not guid then return 0, 0, 0 end
-    local all, mine, shield = 0, 0, 0
-    local hc = kit.heal
-    if hc then
-        local horizon = GetTime() + PREDICT_HORIZON
-        all = hc:GetHealAmount(guid, hc.ALL_HEALS, horizon) or 0
-        -- A nil caster GUID would make GetHealAmount sum every caster's heals.
-        local me = UnitGUID("player")
-        if me then
-            mine = hc:GetHealAmount(guid, hc.CASTED_HEALS, horizon, me) or 0
-        end
-    end
-    local am = kit.absorb
-    if am and am.Unit_Total then
-        shield = am.Unit_Total(guid) or 0
-    end
+    if not unit or not UnitExists(unit) then return 0, 0, 0 end
+
+    -- MoP 5.4.8 native incoming heals & absorbs
+    local all = UnitGetIncomingHeals(unit) or 0
+    local mine = UnitGetIncomingHeals(unit, "player") or 0
+    local shield = (UnitGetTotalAbsorbs and UnitGetTotalAbsorbs(unit)) or 0
+
     return all, mine, shield
 end
 
@@ -339,13 +329,10 @@ local function listenAbsorbs(st, lib)
 end
 
 local function subscribeLibraries(st)
-    local hc = kit.heal
-    if hc and type(hc.RegisterCallback) == "function" and pcall(listenHealComm, st, hc) then
-        st.healLib = hc
-    end
-    local am = kit.absorb
-    if am and type(am.RegisterCallback) == "function" and pcall(listenAbsorbs, st, am) then
-        st.absorbLib = am
+    -- MoP 5.4.8: use native events instead of WotLK LibHealComm / LibAbsorbMonitor
+    if st and st.frame and st.frame.RegisterEvent then
+        st.frame:RegisterEvent("UNIT_HEAL_PREDICTION")
+        st.frame:RegisterEvent("UNIT_ABSORB_AMOUNT_CHANGED")
     end
 end
 

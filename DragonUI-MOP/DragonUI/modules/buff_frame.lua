@@ -827,7 +827,7 @@ function BuffFrameModule:Enable()
     
     -- Create auxiliary frame for editor mode
     dragonUIBuffFrame = addon.CreateUIFrame(BuffFrame:GetWidth(), BuffFrame:GetHeight(), "Buff")
-    
+    dragonUIBuffFrame:Show()
     -- Register with editor system
     addon:RegisterEditableFrame({
         name = "buffs",
@@ -1408,10 +1408,31 @@ function BuffFrameModule:Enable()
         
         buffFrame:SetScript("OnEvent", function(self, event, unit)
             if event == "PLAYER_ENTERING_WORLD" then
+                dragonUIBuffFrame:Show()
                 ReplaceBlizzardFrame(dragonUIBuffFrame)
                 ShowToggleButtonIf(GetUnitBuffCount("player", 16) > 0)
                 BuffFrameModule:UpdatePosition()
                 
+                
+                local t = CreateFrame("Frame")
+                t.elapsed = 0
+                t:SetScript("OnUpdate", function(self, dt)
+                    self.elapsed = self.elapsed + dt
+                    if self.elapsed >= 0.5 then
+                        self:SetScript("OnUpdate", nil)
+                        if BuffFrame_Update then
+                            BuffFrame_Update()
+                        end
+                        if BuffFrame_UpdateAllBuffAnchors then
+                            BuffFrame_UpdateAllBuffAnchors()
+                        end
+                        if ConsolidatedBuffs and GetCVar("consolidateBuffs") == "1" then
+                            ConsolidatedBuffs:Show()
+                        end
+                    end
+                end)
+
+
                 -- Restore buff toggle state from saved profile
                 if addon.db and addon.db.profile and addon.db.profile.buffs
                    and addon.db.profile.buffs.buffs_hidden then

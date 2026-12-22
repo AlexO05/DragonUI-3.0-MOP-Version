@@ -967,6 +967,9 @@ local function InitializeBossFrames()
         if bossFrame then
             -- Create wrapper frame for positioning
             local wrapper = addon.CreateUIFrame(200, 75, "Boss" .. i .. "Frame")
+            wrapper:SetFrameStrata("LOW")
+            wrapper:SetFrameLevel(1)
+            wrapper:EnableMouse(false)
             BossModule.wrapperFrames[i] = wrapper
             CreateSecureBossAnchor(wrapper, bossFrame, i)
 

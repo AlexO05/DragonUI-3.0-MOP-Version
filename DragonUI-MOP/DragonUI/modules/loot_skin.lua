@@ -20,6 +20,13 @@ local min = math.min
 local abs = math.abs
 local floor = math.floor
 local GetTime = GetTime
+local LootSlotIsItem = LootSlotIsItem or function(slot)
+    return GetLootSlotType and GetLootSlotType(slot) == LOOT_SLOT_ITEM
+end
+
+local LootSlotIsCoin = LootSlotIsCoin or function(slot)
+    return GetLootSlotType and GetLootSlotType(slot) == LOOT_SLOT_MONEY
+end
 
 local assets = addon._dir
 local textures = {
@@ -673,6 +680,12 @@ local function RowTop(index)
 end
 
 local function HidePanel()
+    for _, card in ipairs(cards) do
+        card:Hide()
+        card:SetAlpha(1)
+        card._dragonuiExiting = nil
+        card._dragonuiDisplayIndex = nil
+    end
     panel:Hide()
     panel:SetAlpha(1)
     panel:EnableMouse(true)
@@ -685,6 +698,7 @@ local function ResetAnimations()
         driver:SetScript("OnUpdate", nil)
     end
     for _, card in ipairs(cards) do
+        
         card:SetAlpha(1)
         card.hover:Hide()
         card.pushed:Hide()
@@ -738,6 +752,10 @@ local function PlayExit(index)
     card:ClearAllPoints()
     card:SetPoint("TOPLEFT", canvas, "TOPLEFT", CANVAS_INSET, top)
     card:SetAlpha(1)
+    if not panel:IsShown() then
+    card:Hide()
+    return
+end
     card:Show()
     -- Blizzard hid it the moment the slot cleared; it has to come back to leave with its row.
     if button then
@@ -1129,11 +1147,13 @@ RequestReflow = function(delay, animate)
         local shouldAnimate = reflowAnimate
         reflowAnimate = nil
         local frame = _G.LootFrame
-        if IsActive() and frame and frame:IsShown() then
+        if IsActive() and frame and frame:IsShown() and (GetNumLootItems() or 0) > 0 then
             if shouldAnimate == nil then
                 shouldAnimate = not isAutoLoot
             end
             ResizeFrame(frame, shouldAnimate)
+        else
+            HidePanel()
         end
     end)
 end
@@ -1204,12 +1224,18 @@ local function ShowPanelWhenReady()
     end
     panelShowQueued = true
     addon:After(0, function()
+        -- If LOOT_CLOSED ran before this tick, abort immediately.
+        if not panelShowQueued then
+            return
+        end
         panelShowQueued = false
         local frame = _G.LootFrame
-        if IsActive() and frame and frame:IsShown() then
+        if IsActive() and frame and frame:IsShown() and (GetNumLootItems() or 0) > 0 then
             ResizeFrame(frame)
             SyncPanelLevel(frame)
             panel:Show()
+        elseif panel then
+            panel:Hide()
         end
     end)
 end
@@ -1230,24 +1256,35 @@ events:SetScript("OnEvent", function(_, event, arg1)
             ResetAnimations()
         end
         -- 3.3.5a passes autoLoot as a number, unlike retail's boolean.
-        isAutoLoot = arg1 and arg1 ~= 0
+        isAutoLoot = arg1 == true or (type(arg1) == "number" and arg1 ~= 0)
         -- Deferred: Blizzard's handler may run after ours, before LootFrame is shown.
         if UseAutoHideEmpty() then
             addon:After(0, HideIfEmpty)
         end
-        if EnsureRows(GetNumLootItems()) then
+        local numItems = GetNumLootItems() or 0
+        if EnsureRows(numItems) then
             SyncPanelLevel(_G.LootFrame)
             -- Hidden means Blizzard's handler runs after ours: numLootItems is unset, and its Show lays us out.
             if _G.LootFrame:IsShown() then
                 LootFrame_Update()
             end
         end
-        if UseAnimatedReflow() then
+        if UseAnimatedReflow() and numItems > 0 then
             ShowPanelWhenReady()
+        elseif numItems == 0 then
+            panelShowQueued = false
+            HidePanel()
         end
     elseif event == "LOOT_CLOSED" then
+        HidePanel()
         isAutoLoot = false
+        panelShowQueued = false
         wipe(slotCache)
+        ResetAnimations()
+        HidePanel()
+        if _G.LootFrame then
+            _G.LootFrame:Hide()
+        end
     elseif event == "LOOT_SLOT_CLEARED" and _G.LootFrame:IsShown() then
         local index = slotCache[arg1]
         if not index then
@@ -1264,11 +1301,17 @@ events:SetScript("OnEvent", function(_, event, arg1)
         end
 
         if isAutoLoot then
-            PlayExit(index)
+            card:Hide()
+            card:SetAlpha(1)
+            card._dragonuiExiting = nil
+            card._dragonuiDisplayIndex = nil
+            if button then
+                button:Hide()
+            end
         elseif not button:IsShown() then
             card:Hide()
         end
-        if UseAnimatedReflow() then
+        if UseAnimatedReflow() and (GetNumLootItems() or 0) > 0 then
             RequestReflow(isAutoLoot and 0 or MANUAL_REFLOW_DELAY)
         end
     end
@@ -1289,6 +1332,10 @@ local function InstallHooks(frame)
         end
         ResetAnimations()
         SyncPanelLevel(self)
+        if (GetNumLootItems() or 0) == 0 then
+            panel:Hide()
+            return
+        end
         if UseAnimatedReflow() then
             panel:Hide()
         else
@@ -1318,15 +1365,9 @@ local function InstallHooks(frame)
         if not IsActive() then
             return
         end
-        if flying > 0 then
-            closePending = true
-            -- Rows still holding must not eat the click on the next corpse; its LOOT_OPENED resets them.
-            if AutoLootHold() > 0 then
-                panel:EnableMouse(false)
-            end
-        else
-            HidePanel()
-        end
+        panelShowQueued = false
+        ResetAnimations()
+        HidePanel()
     end)
 end
 

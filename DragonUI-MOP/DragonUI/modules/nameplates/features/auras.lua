@@ -1332,6 +1332,18 @@ function NP.auras.RenderDebuffWidgets(host, cachedAuras, maxIcons, cfg)
             if addon.CreateIconFrameTexture then
                 icon.duiIconFrame = addon.CreateIconFrameTexture(icon.frameLayer, "OVERLAY")
             end
+            icon:EnableMouse(true)
+            icon:SetScript("OnEnter", function(self)
+                if not self.spellId then return end
+                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                GameTooltip:SetSpellByID(self.spellId)
+                GameTooltip:Show()
+            end)
+            icon:SetScript("OnLeave", function()
+                GameTooltip:Hide()
+            end)
+
+
             host.icons[shown] = icon
         end
         local size = iconSize * DebuffRuntime.GetAuraSizeScale(aura, cfg)
@@ -1364,7 +1376,15 @@ function NP.auras.RenderDebuffWidgets(host, cachedAuras, maxIcons, cfg)
         end
         if size > tallest then tallest = size end
         icon.texture:SetTexture(aura.texture)
-        icon.text:SetText(aura.count and aura.count > 1 and aura.count or "")
+        icon.spellId = aura.spellId
+        if aura.count and aura.count > 1 then
+            icon.text:SetText(aura.count)
+            icon.text:SetDrawLayer("OVERLAY", 7)
+            icon.text:Show()
+        else
+            icon.text:SetText("")
+            icon.text:Hide()
+        end
         icon.expiration = aura.expiration
         ApplyPriorityHighlight(icon, aura, cfg)
         ApplySwipeCooldown(icon, aura, cfg)

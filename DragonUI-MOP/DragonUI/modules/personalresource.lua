@@ -475,17 +475,10 @@ local function UpdateHealthPrediction()
     local _, maximum = health.bar:GetMinMaxValues()
     if maximum <= 0 then return end
 
-    local healComm, absorbs = Libraries()
-    local guid = playerGUID
-    local mine, incoming, absorb = 0, 0, 0
-    if healComm and guid then
-        local horizon = GetTime() + HEAL_WINDOW
-        incoming = healComm:GetHealAmount(guid, healComm.ALL_HEALS, horizon) or 0
-        mine = healComm:GetHealAmount(guid, healComm.ALL_HEALS, horizon, guid) or 0
-    end
-    if absorbs and guid then
-        absorb = absorbs.Unit_Total(guid) or 0
-    end
+    -- MoP 5.4.8 native incoming heals & absorbs (no local shadowing, no LibHealComm check)
+    local incoming = UnitGetIncomingHeals("player") or 0
+    local mine = UnitGetIncomingHeals("player", "player") or 0
+    local absorb = (UnitGetTotalAbsorbs and UnitGetTotalAbsorbs("player")) or 0
 
     if current + incoming > maximum then
         incoming = maximum - current
@@ -552,7 +545,7 @@ local function AnchorPrediction()
         power.prediction:Hide()
         return
     end
-
+print("UHP:", current, maximum, "inc:", incoming, "mine:", mine, "w:", health.width)
     local x = Clamp(power.bar:GetValue() / maximum, 0, 1, 0) * width
     local size = min(predictedPowerCost / maximum * width, width - x)
     power.prediction:ClearAllPoints()
@@ -940,6 +933,8 @@ local function RegisterDataEvents()
     dataFrame:UnregisterAllEvents()
     dataFrame:RegisterEvent("UNIT_HEALTH")
     dataFrame:RegisterEvent("UNIT_MAXHEALTH")
+    dataFrame:RegisterEvent("UNIT_HEAL_PREDICTION")
+    dataFrame:RegisterEvent("UNIT_ABSORB_AMOUNT_CHANGED")
     dataFrame:RegisterEvent("UNIT_DISPLAYPOWER")
     for event in pairs(MAX_POWER_EVENTS) do dataFrame:RegisterEvent(event) end
     for event in pairs(CAST_EVENTS) do dataFrame:RegisterEvent(event) end
@@ -982,6 +977,9 @@ dataFrame:SetScript("OnEvent", function(_, event, unit)
     elseif CAST_EVENTS[event] then
         UpdatePredictedPowerCost(event == "UNIT_SPELLCAST_START")
         UpdatePower()
+    elseif event == "UNIT_HEAL_PREDICTION" or event == "UNIT_ABSORB_AMOUNT_CHANGED" then
+        MarkHealDirty()
+        UpdateHealth()
     end
 end)
 

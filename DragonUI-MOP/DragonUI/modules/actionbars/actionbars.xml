@@ -9,10 +9,10 @@
     <Script file="vehicle.lua"/>
     
     <!-- Pet Action Bar -->
-    <Script file="petbar.lua"/>
+    <!--Script file="petbar.lua"/-->
     
     <!-- Multicast/Totem Bar (Shaman) -->
-    <Script file="multicast.lua"/>
+    <!--Script file="multicast.lua"/-->
 
     <!-- Extra Action Bar — standalone, independent of any class bonus bar -->
     <Script file="extrabar.lua"/>

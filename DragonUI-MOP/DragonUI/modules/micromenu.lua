@@ -1903,7 +1903,7 @@ local function LayoutMicroButtons()
         end
         button:ClearAllPoints()
         button:SetPoint("BOTTOMLEFT", menu, "BOTTOMRIGHT", x, y)
-        button.SetPoint = addon._noop
+        --button.SetPoint = addon._noop
     end
 
     local menuScale = config.scale_menu or 1
@@ -2040,7 +2040,7 @@ local function layoutMicroButtons(xOffset)
                 button:SetSize(32, 40)
             end
 
-            button.SetPoint = addon._noop
+            --button.SetPoint = addon._noop
             button:SetHitRectInsets(0, 0, 0, 0)
 
             button:EnableMouse(true)
