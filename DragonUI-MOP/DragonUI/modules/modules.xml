@@ -96,7 +96,7 @@
     <Script file="questdialog.lua"/>
 
     <!-- Retail-style flight master map window reskin -->
-    <Script file="taxiframe.lua"/>
+    <!--Script file="taxiframe.lua"/-->
 
     <!-- Retail-style mail window reskin with Open All button -->
     <Script file="mail.lua"/>
