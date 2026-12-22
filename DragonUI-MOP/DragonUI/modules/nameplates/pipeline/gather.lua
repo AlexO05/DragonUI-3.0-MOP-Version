@@ -2,6 +2,79 @@
 
 local addon = select(2, ...)
 local NP = addon.Nameplates
+
+local duiClassCache = {}
+
+local cacheFrame = CreateFrame("Frame")
+cacheFrame:RegisterEvent("PLAYER_TARGET_CHANGED")
+cacheFrame:RegisterEvent("UPDATE_MOUSEOVER_UNIT")
+cacheFrame:RegisterEvent("GROUP_ROSTER_UPDATE")
+cacheFrame:RegisterEvent("COMBAT_LOG_EVENT_UNFILTERED")
+
+local function CacheUnit(u)
+    if UnitExists(u) and UnitIsPlayer(u) then
+        local name = UnitName(u)
+        local _, class = UnitClass(u)
+        if name and class then
+            duiClassCache[name] = class
+        end
+    end
+end
+
+cacheFrame:SetScript("OnEvent", function(_, event, _, _, _, srcGUID, srcName)
+    if event == "PLAYER_TARGET_CHANGED" then
+        CacheUnit("target")
+    elseif event == "UPDATE_MOUSEOVER_UNIT" then
+        CacheUnit("mouseover")
+    elseif event == "GROUP_ROSTER_UPDATE" then
+        for i = 1, GetNumGroupMembers() do
+            local unit = IsInRaid() and ("raid" .. i) or ("party" .. i)
+            CacheUnit(unit)
+        end
+    elseif event == "COMBAT_LOG_EVENT_UNFILTERED" and srcGUID and srcName then
+        if not duiClassCache[srcName] then
+            local _, class = GetPlayerInfoByGUID(srcGUID)
+            if class then
+                local cleanName = srcName:match("^([^%-]+)") or srcName
+                duiClassCache[cleanName] = class
+            end
+        end
+    end
+end)
+
+local function ResolveAlwaysClassColor(plateData, unit)
+    local name = plateData and plateData.plateName
+    if not name or name == "" then return nil end
+
+    -- 1. If we have a live unit token, grab and cache its class
+    if unit and UnitExists(unit) and UnitIsPlayer(unit) then
+        local _, class = UnitClass(unit)
+        if class then
+            duiClassCache[name] = class
+            return RAID_CLASS_COLORS[class]
+        end
+    end
+
+    -- 2. Return cached class from earlier sight
+    local cached = duiClassCache[name]
+    if cached and RAID_CLASS_COLORS[cached] then
+        return RAID_CLASS_COLORS[cached]
+    end
+
+    -- 3. Fallback: read native Blizzard healthBar color (if class-colored)
+    if plateData.healthBar and plateData.healthBar.GetStatusBarColor then
+        local hr, hg, hb = plateData.healthBar:GetStatusBarColor()
+        for class, c in pairs(RAID_CLASS_COLORS) do
+            if math.abs(hr - c.r) < 0.02 and math.abs(hg - c.g) < 0.02 and math.abs(hb - c.b) < 0.02 then
+                duiClassCache[name] = class
+                return c
+            end
+        end
+    end
+
+    return nil
+end
+
 local C = NP.const
 
 -- Nameplates gather: read native regions, apply visuals.
@@ -915,6 +988,12 @@ function NP.gather.SyncName(plateData, unit)
             leftInset = bossSkullSize + bossSkullGap + bossSkullNameLeftShift
         end
         NP.layout.AnchorPlateName(plateData, centerOnly, leftInset)
+    end
+
+    -- Always class-color player names
+    local classColor = ResolveAlwaysClassColor(plateData, unit)
+    if classColor then
+        r, g, b = classColor.r, classColor.g, classColor.b
     end
     -- Skip SetTextColor/SetText when unchanged; both re-shape the font string.
     if plateData._nameTextR ~= r or plateData._nameTextG ~= g or plateData._nameTextB ~= b then

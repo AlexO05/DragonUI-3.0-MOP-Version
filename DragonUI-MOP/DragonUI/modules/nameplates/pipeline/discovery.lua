@@ -25,6 +25,11 @@ local function RegionMatchesNameplateMarker(region)
 end
 
 function NP.discovery.IsBlizzardNameplate(frame)
+    if not frame then return false end
+    local name = frame.GetName and frame:GetName()
+    if name and name:find("^NamePlate%d+$") then
+        return true
+    end
     local plateRoot = ResolvePlateFrames(frame)
     if not plateRoot or not plateRoot.GetRegions then
         return false
@@ -35,17 +40,23 @@ end
 
 function NP.discovery.ExtractBlizzardPlateParts(frame)
     local plateRoot, widgetHost = ResolvePlateFrames(frame)
-    if not plateRoot or not widgetHost then
-        return nil
+    if not plateRoot then return nil end
+
+    -- MoP 5.4.8: outer NamePlate frame has 0 regions and 2 children (barsFrame, nameFrame)
+    local c1, c2 = plateRoot:GetChildren()
+    local isMoP = (plateRoot:GetNumRegions() == 0 and c1 and c2)
+    if isMoP then
+        widgetHost = c1
     end
+    
+    if not widgetHost then return nil end
 
     local healthBar, castBar = widgetHost:GetChildren()
-
     if not castBar or (castBar.GetObjectType and castBar:GetObjectType() ~= "StatusBar") then
         castBar = nil
-        if plateRoot.GetNumChildren then
-            for i = 1, plateRoot:GetNumChildren() do
-                local child = select(i, plateRoot:GetChildren())
+        if widgetHost.GetNumChildren then
+            for i = 1, widgetHost:GetNumChildren() do
+                local child = select(i, widgetHost:GetChildren())
                 if child and child ~= healthBar and child.GetObjectType
                     and child:GetObjectType() == "StatusBar" then
                     castBar = child
@@ -56,10 +67,39 @@ function NP.discovery.ExtractBlizzardPlateParts(frame)
     end
 
     local threat, border, castBarBorder, castBarShield, castBarIcon, highlight,
-        ogNameText, levelText, bossIcon, raidIcon, eliteIcon = plateRoot:GetRegions()
+        ogNameText, levelText, bossIcon, raidIcon, eliteIcon
 
-    if not castBar and plateRoot.GetChildren then
-        castBar = select(2, plateRoot:GetChildren())
+    if isMoP then
+        if healthBar then
+            healthBar:SetAlpha(0)
+            local tex = healthBar:GetStatusBarTexture()
+            if tex then
+                tex:SetAlpha(0)
+                tex:SetTexture(nil)
+            end
+        end
+        if castBar then
+            castBar:SetAlpha(0)
+            local ctex = castBar:GetStatusBarTexture()
+            if ctex then
+                ctex:SetAlpha(0)
+            end
+        end
+
+        -- c1 has 7 regions: threat, border, highlight, levelText, bossIcon, raidIcon, eliteIcon
+        threat, border, highlight, levelText, bossIcon, raidIcon, eliteIcon = c1:GetRegions()
+        -- c2 has 1 region: the unit's name FontString
+        ogNameText = c2:GetRegions()
+        -- castBar regions live on castBar itself in MoP 5.4.8
+        if castBar and castBar.GetRegions then
+            local _, cbBorder, cbShield, cbIcon = castBar:GetRegions()
+            castBarBorder = cbBorder
+            castBarShield = cbShield
+            castBarIcon = cbIcon
+        end
+    else
+        threat, border, castBarBorder, castBarShield, castBarIcon, highlight,
+            ogNameText, levelText, bossIcon, raidIcon, eliteIcon = plateRoot:GetRegions()
     end
 
     return {

@@ -258,10 +258,18 @@ local function BuildGeneralSubTab(scroll)
         label = LO["Allow Nameplate Overlap"],
         desc = LO["Allow native nameplates to overlap. Retail-like Stacking enables this automatically because its custom stacking algorithm requires overlap."],
         getFunc = function()
-            return GetCVar("nameplateAllowOverlap") == "1"
+            if GetCVar("nameplateAllowOverlap") ~= nil then
+                return GetCVar("nameplateAllowOverlap") == "1"
+            end
+            return GetCVar("nameplateMotion") == "0"
         end,
         setFunc = function(val)
-            SetCVar("nameplateAllowOverlap", val and "1" or "0")
+            if GetCVar("nameplateAllowOverlap") ~= nil then
+                SetCVar("nameplateAllowOverlap", val and "1" or "0")
+            else
+                -- MoP 5.4.8: 0 = overlapping, 1 = stacking
+                SetCVar("nameplateMotion", val and "0" or "1")
+            end
         end,
     })
 
