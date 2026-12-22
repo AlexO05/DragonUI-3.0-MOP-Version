@@ -318,7 +318,7 @@ end
 end
 
 
---[[
+
 local cdUpdateFrame = CreateFrame("Frame")
 cdUpdateFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
 cdUpdateFrame:RegisterEvent("ACTIONBAR_SLOT_CHANGED")
@@ -360,4 +360,3 @@ cdUpdateFrame:SetScript("OnEvent", function(self, event)
         end
     end
 end)
-]]
