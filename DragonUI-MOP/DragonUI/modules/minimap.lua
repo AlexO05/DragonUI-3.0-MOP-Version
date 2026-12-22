@@ -1287,7 +1287,7 @@ local minimapBattlefieldFrame = MiniMapBattlefieldFrame or QueueStatusMinimapBut
 
     local blipTexture = useNewBlipStyle and "Interface\\AddOns\\DragonUI\\Textures\\Minimap\\objecticons" or
                             'Interface\\Minimap\\ObjectIcons'
-    minimapFrame:SetBlipTexture(blipTexture)
+   -- minimapFrame:SetBlipTexture(blipTexture)
 
     -- =====================================================================
     -- BLIP TEXTURE PROTECTION: Override SetBlipTexture with a filter wrapper.
@@ -1299,9 +1299,7 @@ local minimapBattlefieldFrame = MiniMapBattlefieldFrame or QueueStatusMinimapBut
         -- Public function: re-applies all DragonUI minimap textures
         -- Called by compatibility module after conflicting addons load
         MinimapModule.ReapplyMinimapTextures = function()
-            local useNew = addon.db and addon.db.profile and addon.db.profile.minimap and
-                               addon.db.profile.minimap.blip_skin
-            if useNew == nil then useNew = true end
+        local useNew = false
 
             local tex = useNew and "Interface\\AddOns\\DragonUI\\Textures\\Minimap\\objecticons" or
                             'Interface\\Minimap\\ObjectIcons'
@@ -1335,8 +1333,7 @@ local minimapBattlefieldFrame = MiniMapBattlefieldFrame or QueueStatusMinimapBut
             end
             -- If module is active with custom blip skin, block external changes
             if IsModuleEnabled() and MinimapModule.applied then
-                local useNew = addon.db and addon.db.profile and addon.db.profile.minimap
-                                   and addon.db.profile.minimap.blip_skin
+                local useNew = false
                 if useNew then
                     return -- Block: keep our custom texture
                 end
@@ -3031,7 +3028,7 @@ local function ApplyBlipTextureForFadeVisibility(shouldShow)
         texture = "Interface\\AddOns\\DragonUI\\Textures\\Minimap\\blip_blank"
     end
     MinimapModule._settingBlipTexture = true
-    Minimap:SetBlipTexture(texture)
+    --Minimap:SetBlipTexture(texture)
     MinimapModule._settingBlipTexture = false
 end
 
@@ -3311,7 +3308,7 @@ function MinimapModule:UpdateSettings()
                                 'Interface\\Minimap\\ObjectIcons'
         -- Use re-entrancy guard to avoid triggering our own SetBlipTexture hook
         MinimapModule._settingBlipTexture = true
-        Minimap:SetBlipTexture(blipTexture)
+        --Minimap:SetBlipTexture(blipTexture)
         MinimapModule._settingBlipTexture = false
 
         local playerArrowSize = addon.db.profile.minimap.player_arrow_size
@@ -3607,7 +3604,7 @@ function MinimapModule:ApplyAllSettings()
     if settings.blip_skin ~= nil and Minimap then
         local blipTexture = settings.blip_skin and "Interface\\AddOns\\DragonUI\\Textures\\Minimap\\objecticons" or
                                 'Interface\\Minimap\\ObjectIcons'
-        Minimap:SetBlipTexture(blipTexture)
+        --Minimap:SetBlipTexture(blipTexture)
     end
 
     --  APPLY PLAYER ARROW SIZE
