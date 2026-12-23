@@ -850,7 +850,7 @@ local function build()
     anchor.editorText:Hide()
 
     -- The tracker proper, at WatchFrame's own strata so the addon's panels draw over it.
-    frame = CreateFrame("Frame", "DragonUIObjectiveTracker", anchor)
+    frame = CreateFrame("Frame", "DragonUIObjectiveTracker", UIParent)
     frame:SetSize(CONTAINER_W, 32)
     frame:SetFrameStrata("LOW")
     frame:SetPoint("TOPRIGHT", anchor, "TOPRIGHT", 0, 0)
