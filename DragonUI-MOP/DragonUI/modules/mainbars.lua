@@ -1977,7 +1977,10 @@ local function UpdateBarPositions()
     -- gain XP (UnitXPMax > 0).  This works on any server regardless
     -- of the configured level cap.
     if addon.ActionBarFrames.xpbar then
-        if IsXpBarVisible() then
+        local inEditMode = (addon.IsEditorModeActive and addon:IsEditorModeActive())
+            or (addon.EditMode and addon.EditMode.active)
+            or (addon.EditorMode and addon.EditorMode:IsActive())
+        if IsXpBarVisible() or inEditMode then
             addon.ActionBarFrames.xpbar:Show()
         else
             addon.ActionBarFrames.xpbar:Hide()
@@ -3753,6 +3756,7 @@ f:RegisterEvent("PLAYER_ENTERING_WORLD")
 f:SetScript("OnEvent", SkinSecondaryActionBars)
 
 local function SyncSecondaryActionBars()
+    if InCombatLockdown() then return end
     local bars = {
         { bar = MultiBarBottomLeft,  prefix = "MultiBarBottomLeftButton" },
         { bar = MultiBarBottomRight, prefix = "MultiBarBottomRightButton" },

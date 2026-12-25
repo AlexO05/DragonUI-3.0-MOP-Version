@@ -427,7 +427,7 @@ local api = UF.TargetStyle.Create({
 
     -- Naming & layout
     namePrefix       = "Target",
-    defaultPos       = { anchor = "TOPLEFT", posX = 250, posY = -4 },
+    defaultPos       = { anchor = "CENTER", posX = 160, posY = -150 },
     overlaySize      = { 200, 75 },
 
     -- Events

@@ -1333,15 +1333,16 @@ function NP.auras.RenderDebuffWidgets(host, cachedAuras, maxIcons, cfg)
                 icon.duiIconFrame = addon.CreateIconFrameTexture(icon.frameLayer, "OVERLAY")
             end
             icon:EnableMouse(true)
-            icon:SetScript("OnEnter", function(self)
-                if not self.spellId then return end
-                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:SetSpellByID(self.spellId)
-                GameTooltip:Show()
-            end)
-            icon:SetScript("OnLeave", function()
-                GameTooltip:Hide()
-            end)
+            icon:EnableMouse(false)
+         -- icon:SetScript("OnEnter", function(self)
+         --     if not self.spellId then return end
+         --     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+         --     GameTooltip:SetSpellByID(self.spellId)
+         --     GameTooltip:Show()
+         -- end)
+         -- icon:SetScript("OnLeave", function()
+         --     GameTooltip:Hide()
+         -- end)
 
 
             host.icons[shown] = icon

@@ -1182,10 +1182,11 @@ local function ReplaceBlizzardFrame(frame)
         durabilityFrame._dragonUISetPointHooked = true
     end
 
-local minimapBattlefieldFrame = MiniMapBattlefieldFrame or QueueStatusMinimapButton
+    local minimapBattlefieldFrame = MiniMapBattlefieldFrame or QueueStatusMinimapButton
     if minimapBattlefieldFrame then
         minimapBattlefieldFrame:ClearAllPoints()
-        minimapBattlefieldFrame:SetPoint("BOTTOMLEFT", 8, 2)
+        minimapBattlefieldFrame:SetPoint("BOTTOMLEFT", Minimap, "BOTTOMLEFT", 18, 6)
+        minimapBattlefieldFrame:SetScale(1.2)
     end
 
     if not isHybridMode then
@@ -1935,11 +1936,13 @@ local BLIZZARD_MINIMAP_BUTTONS = {
     ['GameTimeFrame'] = true,
     ['TimeManagerClockButton'] = true,
     ['MiniMapInstanceDifficulty'] = true,
-    ['MiniMapLFGFrame'] = true,   -- dungeon eye -has its own styling, skip skin
+    ['MiniMapLFGFrame'] = true,
+    ['QueueStatusMinimapButton'] = true,
     ['MiniMapVoiceChatFrame'] = true,
     ['MiniMapVoiceChatFrameIcon'] = true,
     ['DragonUI_MinimapSettingsButton'] = true,
 }
+
 
 local function GetAllMinimapButtons()
     local buttons = {}

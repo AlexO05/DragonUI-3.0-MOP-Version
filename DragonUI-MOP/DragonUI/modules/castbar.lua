@@ -417,7 +417,7 @@ end
 
 local function GetFocusAuraDistanceCorrection()
     -- Focus aura anchors sit slightly lower than target in Blizzard layout.
-    return 4
+    return 0
 end
 
 local function AdjustSpellbarPositionSafely(spellbar)
@@ -2070,7 +2070,7 @@ function CastbarModule:RefreshCastbar(unitType)
                 anchorPoint = "TOPLEFT"
                 relativePoint = "BOTTOMLEFT"
                 xPos = 25
-                yPos = 7
+                yPos = 0
             end
 
             local focusDistanceCorrection = isDetached and 0 or GetFocusAuraDistanceCorrection()

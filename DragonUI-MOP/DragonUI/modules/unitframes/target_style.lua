@@ -419,7 +419,7 @@ function UF.TargetStyle.Create(opts)
             end
             local healthWidth = UF.GetFrameSkin()[Kind()].bars.health.w
             local point, x, y, w, justify = UF.CompactTargetName(compactDragon, healthWidth)
-            NameText:SetPoint(point, HealthBar, "TOPLEFT", x, y)
+           NameText:SetPoint("LEFT", frameElements.background, "TOPLEFT", name.x - 10, name.y + 0)
             NameText:SetWidth(w)
             NameText:SetJustifyH(justify)
         elseif name and frameElements.background then
@@ -430,7 +430,7 @@ function UF.TargetStyle.Create(opts)
             NameText:SetWidth(name.w)
             NameText:SetJustifyH(UF.GetNameSpotJustify())
         else
-            NameText:SetPoint("BOTTOM", HealthBar, "TOP", 10, 3)
+            NameText:SetPoint("BOTTOM", HealthBar, "TOP", 0, 3)
             if nameHome then
                 NameText:SetWidth(nameHome[1])
                 NameText:SetJustifyH(nameHome[2])

@@ -2743,6 +2743,19 @@ local function ChangePlayerframe()
     if config.show_runes ~= false then -- Only setup if not explicitly disabled
         SetupRuneFrame()
     end
+    if MonkHarmonyBar then
+        for _, region in ipairs({ MonkHarmonyBar:GetRegions() }) do
+            if region and region:GetObjectType() == "Texture" then
+                region:SetAlpha(0)
+                region:Hide()
+            end
+        end
+        local point, relativeTo, relativePoint, xOfs, yOfs = MonkHarmonyBar:GetPoint(1)
+        if point then
+            MonkHarmonyBar:ClearAllPoints()
+            MonkHarmonyBar:SetPoint(point, relativeTo, relativePoint, xOfs, (yOfs or 0) - 1)
+        end
+    end
     UpdatePlayerRoleIcon()
     UpdateGroupIndicator()
     UpdateHealthBarColor(PlayerFrameHealthBar, "player")

@@ -62,8 +62,8 @@ local CreateFrame, UIParent, hooksecurefunc = CreateFrame, UIParent, hooksecuref
 local NUM_SHAPESHIFT_SLOTS = 10
 
 local CLASSES_WITH_FORM_BAR = {
-    DEATHKNIGHT = true, DRUID = true, PALADIN = true, PRIEST = true,
-    ROGUE = true, WARLOCK = true, WARRIOR = true,
+    DEATHKNIGHT = true, DRUID = true, MONK = true, PALADIN = true,
+    PRIEST = true, ROGUE = true, WARLOCK = true, WARRIOR = true,
 }
 local STANCE_VISIBILITY = CLASSES_WITH_FORM_BAR[class] and '[vehicleui] hide; show' or 'hide'
 local HOLDER_EDGE = 37
@@ -309,7 +309,7 @@ end
 -- ============================================================================
 
 local function FormSlot(index)
-    return _G['ShapeshiftButton' .. index]
+    return _G['ShapeshiftButton' .. index] or _G['StanceButton' .. index]
 end
 
 local function RestyleFormSlots()

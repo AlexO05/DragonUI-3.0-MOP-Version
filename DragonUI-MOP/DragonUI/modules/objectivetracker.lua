@@ -663,6 +663,7 @@ local function refreshHeaderArt(count, width, wide)
     header.background:SetAtlasTexture("QuestTracker-Header", true)
     header.background:SetSize(width, width / 8)
     header.background:SetAlpha(0.9)
+    header.background:SetVertexColor(0.25, 0.25, 0.25)
     header.background:ClearAllPoints()
     header.background:SetPoint("RIGHT", header.toggle, "RIGHT", 0, 0)
     if count > 0 and showHeader() and not (IsAddOnLoaded and IsAddOnLoaded("QuestHelper")) then
