@@ -3893,3 +3893,27 @@ extraBtnFrame:SetScript("OnEvent", function()
         b:Hide()
     end
 end)
+
+local function RescueAutoQuestPopUps()
+    for i = 1, 5 do
+        local popup = _G["WatchFrameAutoQuestPopUp" .. i]
+        if popup and popup:IsShown() then
+            popup:SetParent(UIParent)
+            popup:SetFrameStrata("HIGH")
+            popup:SetAlpha(1)
+            popup:ClearAllPoints()
+            popup:SetPoint("LEFT", UIParent, "LEFT", 25, 120 - (i - 1) * 75)
+        end
+    end
+end
+
+local aqPopupFix = CreateFrame("Frame")
+aqPopupFix:RegisterEvent("QUEST_AUTOCOMPLETE")
+aqPopupFix:RegisterEvent("PLAYER_ENTERING_WORLD")
+aqPopupFix:SetScript("OnEvent", function()
+    RescueAutoQuestPopUps()
+end)
+
+if _G.WatchFrame_Update then
+    hooksecurefunc("WatchFrame_Update", RescueAutoQuestPopUps)
+end
