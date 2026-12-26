@@ -371,7 +371,7 @@ local function BuildGeneralTab(scroll)
     C:AddDescription(about, LO["Bringing the retail WoW look to 5.4.8."])
     C:AddDescription(about, LO["Backported by Xecksi"])
     C:AddDescription(about, LO["GitHub (select and Ctrl+C to copy):"])
-    C:AddCopyableText(about, "https://github.com/NeticSoul/DragonUI")
+    C:AddCopyableText(about, "https://github.com/AlexO05/DragonUI-3.0-MOP-Version")
 
     C:AddSpacer(scroll)
 
