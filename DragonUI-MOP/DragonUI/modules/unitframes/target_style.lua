@@ -322,7 +322,7 @@ function UF.TargetStyle.Create(opts)
         local texture = HealthBar:GetStatusBarTexture()
         if not texture then return end
 
-        if config.classcolor and UnitIsPlayer(unitToken) then
+        if config.classcolor and UnitIsPlayer(unitToken) and not isAttackable then
             local statusPath = BarPrefix() .. "Health-Status"
             if texture:GetTexture() ~= statusPath then
                 texture:SetTexture(statusPath)
@@ -335,6 +335,21 @@ function UF.TargetStyle.Create(opts)
             else
                 texture:SetVertexColor(1, 1, 1, 1)
             end
+        elseif isAttackable then
+            local statusPath = BarPrefix() .. "Health-Status"
+            if texture:GetTexture() ~= statusPath then
+                texture:SetTexture(statusPath)
+                texture:SetDrawLayer("ARTWORK", 1)
+            end
+            texture:SetVertexColor(1, 0, 0, 1)
+        elseif not UnitIsPlayer(unitToken) then
+            local statusPath = BarPrefix() .. "Health-Status"
+            if texture:GetTexture() ~= statusPath then
+                texture:SetTexture(statusPath)
+                texture:SetDrawLayer("ARTWORK", 1)
+            end
+            local r, g, b = UnitSelectionColor(unitToken)
+            texture:SetVertexColor(r or 1, g or 1, b or 1, 1)
         else
             local normalPath = BarPrefix() .. "Health"
             if texture:GetTexture() ~= normalPath then
@@ -991,11 +1006,17 @@ function UF.TargetStyle.Create(opts)
     -- ================================================================
 
 local function PaintNameBackground(r, g, b, tapDenied)
-        if NameBackground then
-            NameBackground:SetTexture(nil)
-            NameBackground:SetAlpha(0)
-            NameBackground:Hide()
+        local piece = UF.GetFrameSkin()[Kind()].nameBackground
+        local tapped = tapDenied and piece.tapped
+        local cell = piece.cells[tapped and tapped.cell or ResolveNameBackgroundColorKey(r, g, b)]
+        local color = tapped and tapped.color or piece.color
+        NameBackground:SetTexture(piece.file)
+        NameBackground:SetTexCoord(unpack(cell or piece.cells.yellow))
+        NameBackground:SetBlendMode(tapped and tapped.blend or piece.blend)
+        if NameBackground.SetDesaturated then
+            NameBackground:SetDesaturated(tapped and tapped.desaturate or false)
         end
+        NameBackground:SetVertexColor(color[1], color[2], color[3], opts.nameVertexAlpha or 1)
     end
 
     local function UpdateNameBackground()
@@ -1614,7 +1635,10 @@ local function PaintNameBackground(r, g, b, tapDenied)
 
         elseif event == "UNIT_FACTION" then
             local unit = ...
-            if unit == unitToken then UpdateNameBackground() end
+            if unit == unitToken then
+                UpdateNameBackground()
+                UpdateHealthBarColor(true)
+            end
 
         elseif event == "UNIT_DISPLAYPOWER" then
             local unit = ...
