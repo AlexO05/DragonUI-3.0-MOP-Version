@@ -3917,3 +3917,18 @@ end)
 if _G.WatchFrame_Update then
     hooksecurefunc("WatchFrame_Update", RescueAutoQuestPopUps)
 end
+
+local bgRaidFix = CreateFrame("Frame")
+bgRaidFix:RegisterEvent("PLAYER_ENTERING_WORLD")
+bgRaidFix:SetScript("OnEvent", function()
+    local elapsedTotal = 0
+    bgRaidFix:SetScript("OnUpdate", function(self, elapsed)
+        elapsedTotal = elapsedTotal + elapsed
+        if elapsedTotal >= 1.5 then
+            self:SetScript("OnUpdate", nil)
+            if not InCombatLockdown() and _G.CompactRaidFrameContainer and _G.CompactRaidFrameContainer_TryUpdate then
+                CompactRaidFrameContainer_TryUpdate(_G.CompactRaidFrameContainer)
+            end
+        end
+    end)
+end)
