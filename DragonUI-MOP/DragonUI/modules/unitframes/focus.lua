@@ -223,3 +223,23 @@ addon.unitframe.ReApplyFocusFrame = RefreshFocusFrame
 function addon:RefreshFocusFrame()
     RefreshFocusFrame()
 end
+local function ForceFocusToTMatchTarget()
+    local fot = _G.FocusFrameToT
+    local ff = _G.FocusFrame
+    if not fot or not ff or InCombatLockdown() then return end
+
+    local p, r, rp, x, y = fot:GetPoint(1)
+    if p ~= "BOTTOMRIGHT" or r ~= ff or rp ~= "BOTTOMRIGHT" or x ~= -15 or y ~= -10 then
+        fot:ClearAllPoints()
+        fot:SetPoint("BOTTOMRIGHT", ff, "BOTTOMRIGHT", -15, -10)
+    end
+end
+
+local fotWatcher = CreateFrame("Frame")
+local elapsedTotal = 0
+fotWatcher:SetScript("OnUpdate", function(self, elapsed)
+    elapsedTotal = elapsedTotal + elapsed
+    if elapsedTotal < 0.2 then return end
+    elapsedTotal = 0
+    ForceFocusToTMatchTarget()
+end)

@@ -581,3 +581,4 @@ addon.unitframe.ReApplyTargetFrame  = api.Refresh
 function addon:RefreshTargetFrame()
     api.Refresh()
 end
+

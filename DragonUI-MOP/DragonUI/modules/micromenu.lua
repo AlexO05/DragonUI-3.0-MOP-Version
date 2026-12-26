@@ -2064,30 +2064,28 @@ end
                 EnsureDragonUIBackground(button)
             end
             if button == _G.CompanionsMicroButton then
-         button:SetAlpha(1)
-         local microTex = "Interface\\AddOns\\DragonUI\\Textures\\Micromenu\\uimicromenu2x"
-         local nt = button:GetNormalTexture()
-         button:SetParent(UIParent)
-         if nt then
-             nt:SetTexture(microTex)
-             nt:SetTexCoord(0.129883, 0.192383, 0.166016, 0.326172)
-             nt:ClearAllPoints()
-             nt:SetAllPoints(button)
-             nt:SetAlpha(1)
-             nt:Show()
-         end
-         if not button.DragonUIBackground then
-             local bg = button:CreateTexture(nil, "BACKGROUND")
-             bg:SetTexture(microTex)
-             bg:SetTexCoord(0.0654297, 0.12793, 0.330078, 0.490234)
-             bg:SetPoint("CENTER", -1, 1)
-             button.DragonUIBackground = bg
-         end
-         local sizeX, sizeY = button:GetSize()
-         button.DragonUIBackground:SetSize(sizeX, sizeY + 1)
-         button.DragonUIBackground:SetAlpha(1)
-         button.DragonUIBackground:Show()
-     end
+    local microTex = "Interface\\AddOns\\DragonUI\\Textures\\Micromenu\\uimicromenu2x"
+    local nt = button:GetNormalTexture()
+    if nt then
+        nt:SetTexture(microTex)
+        nt:SetTexCoord(0.129883, 0.192383, 0.166016, 0.326172)
+        nt:ClearAllPoints()
+        nt:SetAllPoints(button)
+        nt:SetAlpha(1)
+        nt:Show()
+    end
+    if not button.DragonUIBackground then
+        local bg = button:CreateTexture(nil, "BACKGROUND")
+        bg:SetTexture(microTex)
+        bg:SetTexCoord(0.0654297, 0.12793, 0.330078, 0.490234)
+        bg:SetPoint("CENTER", -1, 1)
+        button.DragonUIBackground = bg
+    end
+    local sizeX, sizeY = button:GetSize()
+    button.DragonUIBackground:SetSize(sizeX, sizeY + 1)
+    button.DragonUIBackground:SetAlpha(1)
+    button.DragonUIBackground:Show()
+end
             if button.SetPoint == addon._noop then
                 button.SetPoint = UIParent.SetPoint
             end
@@ -2994,6 +2992,7 @@ end)
 
 local function PinAllMicroButtons()
     if InCombatLockdown() then return end
+    local parent = _G.DragonUI_MicroButtonBar or UIParent
     local ordered = {
         _G.CharacterMicroButton,
         _G.ProfessionMicroButton,
@@ -3011,10 +3010,9 @@ local function PinAllMicroButtons()
     }
     for _, btn in ipairs(ordered) do
         if btn then
-            if btn:GetParent() ~= UIParent then
-                btn:SetParent(UIParent)
+            if btn:GetParent() ~= parent then
+                btn:SetParent(parent)
             end
-            btn:SetAlpha(1)
             btn:Show()
         end
     end
@@ -3023,7 +3021,7 @@ local function PinAllMicroButtons()
     end
 end
 
--- Run on login (with a short delay so Blizzard finishes initializing first)
+-- Run once on login (with a short delay so Blizzard finishes initializing first)
 local pinFrame = CreateFrame("Frame")
 pinFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
 pinFrame:SetScript("OnEvent", function()
