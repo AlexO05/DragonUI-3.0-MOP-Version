@@ -2067,6 +2067,7 @@ end
          button:SetAlpha(1)
          local microTex = "Interface\\AddOns\\DragonUI\\Textures\\Micromenu\\uimicromenu2x"
          local nt = button:GetNormalTexture()
+         button:SetParent(UIParent)
          if nt then
              nt:SetTexture(microTex)
              nt:SetTexCoord(0.129883, 0.192383, 0.166016, 0.326172)
@@ -2990,3 +2991,53 @@ initFrame:SetScript("OnEvent", function(self, event, addonName)
         self:UnregisterAllEvents()
     end
 end)
+
+local function PinAllMicroButtons()
+    if InCombatLockdown() then return end
+    local ordered = {
+        _G.CharacterMicroButton,
+        _G.ProfessionMicroButton,
+        _G.SpellbookMicroButton,
+        _G.TalentMicroButton,
+        _G.AchievementMicroButton,
+        _G.QuestLogMicroButton,
+        _G.GuildMicroButton,
+        _G.LFDMicroButton,
+        _G.CompanionsMicroButton,
+        _G.EJMicroButton,
+        _G.StoreMicroButton,
+        _G.MainMenuMicroButton,
+        _G.HelpMicroButton,
+    }
+    for _, btn in ipairs(ordered) do
+        if btn then
+            if btn:GetParent() ~= UIParent then
+                btn:SetParent(UIParent)
+            end
+            btn:SetAlpha(1)
+            btn:Show()
+        end
+    end
+    if LayoutMicroButtons then
+        LayoutMicroButtons()
+    end
+end
+
+-- Run on login (with a short delay so Blizzard finishes initializing first)
+local pinFrame = CreateFrame("Frame")
+pinFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
+pinFrame:SetScript("OnEvent", function()
+    local elapsedTotal = 0
+    pinFrame:SetScript("OnUpdate", function(self, elapsed)
+        elapsedTotal = elapsedTotal + elapsed
+        if elapsedTotal >= 1.5 then
+            self:SetScript("OnUpdate", nil)
+            PinAllMicroButtons()
+        end
+    end)
+end)
+
+-- Also re-pin whenever Blizzard calls UpdateMicroButtons
+if _G.UpdateMicroButtons then
+    hooksecurefunc("UpdateMicroButtons", PinAllMicroButtons)
+end

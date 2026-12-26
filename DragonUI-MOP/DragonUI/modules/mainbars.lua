@@ -3873,13 +3873,23 @@ end
 local extraBtnFrame = CreateFrame("Frame")
 extraBtnFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
 extraBtnFrame:RegisterEvent("UPDATE_EXTRA_ACTIONBAR")
+extraBtnFrame:RegisterEvent("ACTIONBAR_SHOWGRID")
+extraBtnFrame:RegisterEvent("ACTIONBAR_HIDEGRID")
 extraBtnFrame:SetScript("OnEvent", function()
     local b = _G.ExtraActionButton1
-    if b and not InCombatLockdown() then
-        b:SetParent(UIParent)
-        b:ClearAllPoints()
-        b:SetPoint("CENTER", UIParent, "CENTER", 0, -150)
-        b:SetFrameStrata("HIGH")
+    if not b or InCombatLockdown() then return end
+
+    b:SetParent(UIParent)
+    b:ClearAllPoints()
+    b:SetPoint("CENTER", UIParent, "CENTER", 0, -150)
+    b:SetFrameStrata("HIGH")
+
+    -- Only show when the server/client actually gives you an extra action bar ability
+    if HasExtraActionBar and HasExtraActionBar() then
         b:SetAlpha(1)
+        b:Show()
+    else
+        b:SetAlpha(0)
+        b:Hide()
     end
 end)
