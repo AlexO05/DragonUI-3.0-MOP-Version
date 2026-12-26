@@ -16,6 +16,7 @@ local function onPing(_, _, unit)
     end
     if not label then
         -- On the ping itself, so it fades and hides along with it.
+        if not MinimapPing then return end
         label = MinimapPing:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         label:SetPoint("TOP", MinimapPing, "CENTER", 0, -12)
     end

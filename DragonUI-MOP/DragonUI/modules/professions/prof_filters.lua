@@ -16,12 +16,19 @@ local function afterFilterChange()
 end
 
 function F.HaveMaterials()
-    return TradeSkillFrameAvailableFilterCheckButton:GetChecked() and true or false
+    local box = TradeSkillFrameAvailableFilterCheckButton
+    if not box then
+        return false
+    end
+    return box:GetChecked() and true or false
 end
 
 -- Clicking the stock checkbox runs Blizzard's OnClick and keeps the state Blizzard re-applies on every open.
 function F.ToggleHaveMaterials()
     local box = TradeSkillFrameAvailableFilterCheckButton
+    if not box then
+        return
+    end
     local before = box:GetChecked() and true or false
     box:Click()
     if (box:GetChecked() and true or false) == before then
@@ -30,8 +37,8 @@ function F.ToggleHaveMaterials()
     end
     P.Fire("FiltersChanged")
 end
-
 local function selectedIndex(getter, count)
+    if not getter or not count then return 0 end
     if getter(0) then return 0 end
     for i = 1, count do
         if getter(i) then return i end

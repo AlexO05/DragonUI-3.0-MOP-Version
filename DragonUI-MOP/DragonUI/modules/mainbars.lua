@@ -3793,3 +3793,93 @@ f:SetScript("OnEvent", SyncSecondaryActionBars)
 if MultiActionBar_Update then
     hooksecurefunc("MultiActionBar_Update", SyncSecondaryActionBars)
 end
+-- Hide empty action bar slots across ALL bars when "Always Show ActionBars" is off,
+-- and show them while dragging a spell, item, or macro.
+local EMPTY_SLOT_BARS = {
+    "ActionButton",
+    "MultiBarBottomLeftButton",
+    "MultiBarBottomRightButton",
+    "MultiBarRightButton",
+    "MultiBarLeftButton",
+}
+
+local cachedButtons = nil
+
+local function GetCachedButtons()
+    if cachedButtons then return cachedButtons end
+    local list = {}
+    for _, prefix in ipairs(EMPTY_SLOT_BARS) do
+        for i = 1, 12 do
+            local btn = _G[prefix .. i]
+            if btn then
+                list[#list + 1] = btn
+            end
+        end
+    end
+    cachedButtons = list
+    return list
+end
+
+local function IsAlwaysShowEnabled()
+    if GetCVarBool then
+        return GetCVarBool("alwaysShowActionBars")
+    end
+    return GetCVar("alwaysShowActionBars") == "1"
+end
+
+local function IsDragging()
+    return CursorHasSpell() or CursorHasItem() or CursorHasMacro()
+end
+
+local function RefreshEmptyActionSlots(forceShow)
+    local showAll = forceShow or IsAlwaysShowEnabled() or IsDragging()
+    local buttons = GetCachedButtons()
+    for i = 1, #buttons do
+        local btn = buttons[i]
+        local alpha = (showAll or HasAction(btn.action or 0)) and 1 or 0
+        if btn:GetAlpha() ~= alpha then
+            btn:SetAlpha(alpha)
+        end
+    end
+end
+
+local emptySlotFrame = CreateFrame("Frame")
+emptySlotFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
+emptySlotFrame:RegisterEvent("ACTIONBAR_SLOT_CHANGED")
+emptySlotFrame:RegisterEvent("ACTIONBAR_PAGE_CHANGED")
+emptySlotFrame:RegisterEvent("UPDATE_BONUS_ACTIONBAR")
+emptySlotFrame:RegisterEvent("CVAR_UPDATE")
+emptySlotFrame:RegisterEvent("ACTIONBAR_SHOWGRID")
+emptySlotFrame:RegisterEvent("ACTIONBAR_HIDEGRID")
+emptySlotFrame:RegisterEvent("CURSOR_CHANGED")
+emptySlotFrame:SetScript("OnEvent", function(_, event)
+    RefreshEmptyActionSlots(event == "ACTIONBAR_SHOWGRID")
+end)
+
+-- Catch toggling the checkbox directly in Blizzard's Interface panel
+if InterfaceOptionsActionBarsPanelAlwaysShowActionBars then
+    InterfaceOptionsActionBarsPanelAlwaysShowActionBars:HookScript("OnClick", function()
+        RefreshEmptyActionSlots(false)
+    end)
+end
+
+local origUpdateTooltip = UnitFrame_UpdateTooltip
+if origUpdateTooltip then
+    UnitFrame_UpdateTooltip = function(self)
+        if not self or not self.unit then return end
+        return origUpdateTooltip(self)
+    end
+end
+local extraBtnFrame = CreateFrame("Frame")
+extraBtnFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
+extraBtnFrame:RegisterEvent("UPDATE_EXTRA_ACTIONBAR")
+extraBtnFrame:SetScript("OnEvent", function()
+    local b = _G.ExtraActionButton1
+    if b and not InCombatLockdown() then
+        b:SetParent(UIParent)
+        b:ClearAllPoints()
+        b:SetPoint("CENTER", UIParent, "CENTER", 0, -150)
+        b:SetFrameStrata("HIGH")
+        b:SetAlpha(1)
+    end
+end)

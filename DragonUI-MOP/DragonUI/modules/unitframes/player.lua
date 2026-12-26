@@ -2049,7 +2049,9 @@ local function UpdatePlayerDragonDecoration()
             if PlayerFrameVehicleTexture then
                 PlayerFrameVehicleTexture:ClearAllPoints()
                 PlayerFrameVehicleTexture:SetPoint('TOPLEFT', PlayerFrame, 'TOPLEFT', 35, 0)
-                PlayerFrameVehicleTexture:SetAtlasTexture('PlayerFrame-TextureFrame-Vehicle', true)
+                if PlayerFrameVehicleTexture.SetAtlasTexture then
+                    PlayerFrameVehicleTexture:SetAtlasTexture('PlayerFrame-TextureFrame-Vehicle', true)
+                end
                 PlayerFrameVehicleTexture:SetDrawLayer('BORDER') -- Below flash/status OVERLAY
                 PlayerFrameVehicleTexture:SetBlendMode('BLEND') -- Normal rendering (not ADD)
                 PlayerFrameVehicleTexture:SetVertexColor(1, 1, 1, 1) -- No tint
@@ -3473,6 +3475,10 @@ local function SetupPlayerEvents()
                 -- Only safe non-frame operations:
                 UpdateTextSystemUnit()
                 return
+            end
+            local statueFrame = _G.TotemFrame or _G.TotemFrameTotem1
+            if statueFrame then
+                statueFrame:SetFrameStrata("LOW")
             end
             ChangePlayerframe()
             ApplyPlayerConfig()

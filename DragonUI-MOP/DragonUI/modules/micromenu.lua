@@ -101,19 +101,20 @@ end
 local MICRO_BUTTONS = {
     MicroButtonFor("Character"), MicroButtonFor("Profession"), MicroButtonFor("Spellbook"), MicroButtonFor("Talent"),
     MicroButtonFor("Achievement"), MicroButtonFor("QuestLog"), MicroButtonFor("Socials"),
-    MicroButtonFor("LFD"), MicroButtonFor(EIGHTH_STEM), MicroButtonFor(NINTH_STEM),
+    MicroButtonFor("LFD") or MicroButtonFor("LFG") or MicroButtonFor("GroupFinder"),
+    _G.CompanionsMicroButton or MicroButtonFor(EIGHTH_STEM), MicroButtonFor(NINTH_STEM),
     MicroButtonFor("MainMenu"), (MicroButtonFor("Help")),
 }
 local EXTRA_MICRO_BUTTONS = {
     _G.GuildMicroButton,
-    _G.CompanionsMicroButton,
     _G.EJMicroButton,
     _G.StoreMicroButton,
 }
 
 local function SyncExtraMicroButtonsAlpha(alpha)
+    if InCombatLockdown() then return end
     for _, btn in ipairs(EXTRA_MICRO_BUTTONS) do
-        if btn then
+        if btn and btn.SetAlpha then
             btn:SetAlpha(alpha)
         end
     end
@@ -136,7 +137,7 @@ end, "PLAYER_LOGIN")
 
 -- The strip's default anchor allows for an eleventh button, which Pets & Mounts now supplies.
 local function HasCollectionsButton()
-    return _G.CollectionsMicroButton ~= nil
+    return (_G.CompanionsMicroButton or _G.CollectionsMicroButton) ~= nil
 end
 
 local bagslots = {_G.CharacterBag0Slot, _G.CharacterBag1Slot, _G.CharacterBag2Slot, _G.CharacterBag3Slot};
@@ -1024,16 +1025,48 @@ local function RestoreMicromenuSystem()
         UpdateMicroButtons()
     end
 end
+local function ForceLFDEyeIcon()
+    local btn = _G.LFDMicroButton
+    if not btn then return end
+    if not InCombatLockdown() then
+        btn:Show()
+        btn:SetAlpha(1)
+    end
+
+    -- Use DragonUI's built-in green eye from uimicromenu2x (Groupfinder-Up)
+    local nt = btn:GetNormalTexture()
+    if nt then
+        nt:SetTexture("Interface\\AddOns\\DragonUI\\Textures\\Micromenu\\uimicromenu2x")
+        nt:SetTexCoord(0.194336, 0.256836, 0.494141, 0.654297)
+        nt:ClearAllPoints()
+        nt:SetAllPoints(btn)
+        nt:SetAlpha(1)
+        nt:Show()
+    end
+
+    if btn.DragonUICustomEye then
+        btn.DragonUICustomEye:Hide()
+    end
+end
 
 -- WeakAuras/PlayerModel init can invalidate MicroButtonPortrait; re-apply on Blizzard refresh.
+local LayoutMicroButtons
+
 if UpdateMicroButtons then
+    local lockingMicroLayout = false
     hooksecurefunc("UpdateMicroButtons", function()
+        if lockingMicroLayout then return end
+        lockingMicroLayout = true
         SyncSpecialMicroButtonState(_G.CharacterMicroButton, "Character")
         SyncSpecialMicroButtonState(_G.PVPMicroButton, "PVP")
         UpdateCharacterPortraitVisibility()
+        ForceLFDEyeIcon()
+        if MicromenuModule.applied and not InCombatLockdown() and LayoutMicroButtons then
+            LayoutMicroButtons()
+        end
+        lockingMicroLayout = false
     end)
 end
-
 
 
 -- ============================================================================
@@ -1833,8 +1866,10 @@ end
 local function CollectPresentMicroButtons()
     local list = {}
     for i = 1, #MICRO_BUTTONS do
-        if MICRO_BUTTONS[i] and not MICRO_BUTTONS[i].dragonUISuppressed then
-            list[#list + 1] = MICRO_BUTTONS[i]
+        local btn = MICRO_BUTTONS[i]
+        if btn and (btn == _G.LFDMicroButton or btn == _G.CollectionsMicroButton or not btn.dragonUISuppressed) then
+            btn:Show()
+            list[#list + 1] = btn
         end
     end
     return list
@@ -1865,9 +1900,125 @@ local function GetMicroLayoutMetrics(config, useGrayscale, numButtons)
     return buttonWidth, buttonHeight, hStep, vStep, columns, rows, totalWidth, totalHeight
 end
 
-local function LayoutMicroButtons()
+local function EnsureDragonUIBackground(btn)
+    if not btn then return end
+    local microTexture = "Interface\\AddOns\\DragonUI\\Textures\\Micromenu\\uimicromenu2x"
+
+    -- Match the exact size of the other DragonUI micro buttons
+    local useGrayscale = addon.db and addon.db.profile and addon.db.profile.micromenu
+        and addon.db.profile.micromenu.grayscale_icons
+    if useGrayscale then
+        btn:SetSize(14, 19)
+    else
+        btn:SetSize(32, 40)
+    end
+
+    local sizeX, sizeY = btn:GetSize()
+
+    local name = btn:GetName()
+    local flash = name and _G[name .. "Flash"]
+    if flash then flash:SetAlpha(0) end
+
+    -- Crop Blizzard's baked-in dark border and top padding
+    local left, right, top, bottom = 0.22, 0.78, 0.56, 0.90
+    if btn == _G.EJMicroButton then
+        left, right, top, bottom = 0.20, 0.80, 0.52, 0.90
+    elseif btn == _G.StoreMicroButton then
+        left, right, top, bottom = 0.16, 0.84, 0.42, 0.82
+    end
+
+
+    for _, getter in ipairs({ "GetNormalTexture", "GetPushedTexture", "GetDisabledTexture", "GetHighlightTexture" }) do
+        local tex = btn[getter] and btn[getter](btn)
+        if tex then
+            tex:SetTexCoord(left, right, top, bottom)
+            tex:ClearAllPoints()
+            tex:SetPoint("CENTER", btn, "CENTER", 0, 0)
+            tex:SetSize(sizeX * 0.65, sizeY * 0.62)
+        end
+
+    end
+
+    if btn == _G.StoreMicroButton then
+        -- Use DragonUI's clean Shop atlas textures from uimicromenu2x
+        local states = {
+            { "GetNormalTexture",    "SetNormalTexture",    0.387695, 0.450195, 0.658203, 0.818359 }, -- Up
+            { "GetPushedTexture",    "SetPushedTexture",    0.387695, 0.450195, 0.494141, 0.654297 }, -- Down
+            { "GetHighlightTexture", "SetHighlightTexture", 0.387695, 0.450195, 0.330078, 0.490234 }, -- Mouseover
+            { "GetDisabledTexture",  "SetDisabledTexture",  0.387695, 0.450195, 0.166016, 0.326172 }, -- Disabled
+        }
+        for _, s in ipairs(states) do
+            local tex = btn[s[1]] and btn[s[1]](btn)
+            if not tex and btn[s[2]] then
+                btn[s[2]](btn, microTexture)
+                tex = btn[s[1]](btn)
+            end
+            if tex then
+                tex:SetTexture(microTexture)
+                tex:SetTexCoord(s[3], s[4], s[5], s[6])
+                tex:ClearAllPoints()
+                tex:SetAllPoints(btn)
+                tex:SetAlpha(1)
+                tex:Show()
+            end
+        end
+        local hl = btn:GetHighlightTexture()
+        if hl then
+            hl:SetBlendMode("ADD")
+        end
+    elseif btn == _G.GuildMicroButton then
+        -- (Keep your existing GuildMicroButton block here unchanged)
+    else
+        -- (Keep your existing EJMicroButton cropping loop here unchanged)
+    end
+    if btn == _G.GuildMicroButton then
+        -- Hide the dark square behind the tabard
+        for _, getter in ipairs({ "GetNormalTexture", "GetPushedTexture", "GetDisabledTexture" }) do
+            local tex = btn[getter] and btn[getter](btn)
+            if tex then
+                tex:SetAlpha(0)
+            end
+        end
+
+        -- Re-center the guild tabard and prevent Blizzard from shifting it on click
+        local tabard = _G.GuildMicroButtonTabard
+        if tabard then
+            local function AnchorTabard()
+                tabard:ClearAllPoints()
+                tabard:SetPoint("CENTER", btn, "CENTER", 0, 8)
+                tabard:SetScale(useGrayscale and 0.50 or 0.88)
+            end
+            AnchorTabard()
+
+            if not tabard.DragonUIHooked then
+                tabard.DragonUIHooked = true
+                hooksecurefunc(tabard, "SetPoint", function()
+                    if tabard._duiSetting then return end
+                    tabard._duiSetting = true
+                    AnchorTabard()
+                    tabard._duiSetting = nil
+                end)
+            end
+        end
+    end
+
+    if not btn.DragonUIBackground then
+        local bg = btn:CreateTexture(nil, "BACKGROUND", nil, -8)
+        bg:SetTexture(microTexture)
+        bg:SetTexCoord(0.0654297, 0.12793, 0.330078, 0.490234)
+        bg:SetPoint("CENTER", -1, 1)
+        btn.DragonUIBackground = bg
+    end
+    btn.DragonUIBackground:SetSize(sizeX, sizeY + 1)
+    btn.DragonUIBackground:Show()
+end
+
+    function LayoutMicroButtons()
     local menu = _G.DragonUI_MicroButtonBar
     if not menu or not addon.db or not addon.db.profile or not addon.db.profile.micromenu then
+        return
+    end
+    if InCombatLockdown() then
         return
     end
 
@@ -1879,32 +2030,76 @@ local function LayoutMicroButtons()
         return
     end
 
-    local buttons = CollectPresentMicroButtons()
-    local numButtons = #buttons
-    if config.invert_order and numButtons > 1 then
-        local reversed = {}
-        for i = numButtons, 1, -1 do
-            reversed[#reversed + 1] = buttons[i]
+    -- Hide duplicate/unused buttons so they don't overlap or leave gaps
+   
+
+    if _G.PVPMicroButton then _G.PVPMicroButton:Hide() end
+
+    -- Exact left-to-right order matching your screenshot
+    local orderedButtons = {
+        _G.CharacterMicroButton,
+        _G.ProfessionMicroButton,
+        _G.SpellbookMicroButton,
+        _G.TalentMicroButton,
+        _G.AchievementMicroButton,
+        _G.QuestLogMicroButton,
+        _G.GuildMicroButton,
+        _G.LFDMicroButton,
+        _G.CompanionsMicroButton or _G.CollectionsMicroButton,
+        _G.EJMicroButton,
+        _G.StoreMicroButton,
+        _G.MainMenuMicroButton,
+        _G.HelpMicroButton,
+        
+    }
+
+    local buttonWidth, buttonHeight, hStep = GetMicroLayoutMetrics(config, useGrayscale, #orderedButtons)
+
+    local slot = 0
+    for i = 1, #orderedButtons do
+        local button = orderedButtons[i]
+        if button then
+            button:Show()
+            if button == _G.GuildMicroButton or button == _G.EJMicroButton or button == _G.StoreMicroButton then
+                EnsureDragonUIBackground(button)
+            end
+            if button == _G.CompanionsMicroButton then
+         button:SetAlpha(1)
+         local microTex = "Interface\\AddOns\\DragonUI\\Textures\\Micromenu\\uimicromenu2x"
+         local nt = button:GetNormalTexture()
+         if nt then
+             nt:SetTexture(microTex)
+             nt:SetTexCoord(0.129883, 0.192383, 0.166016, 0.326172)
+             nt:ClearAllPoints()
+             nt:SetAllPoints(button)
+             nt:SetAlpha(1)
+             nt:Show()
+         end
+         if not button.DragonUIBackground then
+             local bg = button:CreateTexture(nil, "BACKGROUND")
+             bg:SetTexture(microTex)
+             bg:SetTexCoord(0.0654297, 0.12793, 0.330078, 0.490234)
+             bg:SetPoint("CENTER", -1, 1)
+             button.DragonUIBackground = bg
+         end
+         local sizeX, sizeY = button:GetSize()
+         button.DragonUIBackground:SetSize(sizeX, sizeY + 1)
+         button.DragonUIBackground:SetAlpha(1)
+         button.DragonUIBackground:Show()
+     end
+            if button.SetPoint == addon._noop then
+                button.SetPoint = UIParent.SetPoint
+            end
+            button:ClearAllPoints()
+            button:SetPoint("BOTTOMLEFT", menu, "BOTTOMRIGHT", slot * hStep, MICRO_LAYOUT_BASE_Y)
+            slot = slot + 1
         end
-        buttons = reversed
     end
 
-    local _, _, hStep, vStep, columns, _, totalWidth, totalHeight =
-        GetMicroLayoutMetrics(config, useGrayscale, numButtons)
-
-    for i = 1, numButtons do
-        local button = buttons[i]
-        local idx = i - 1
-        local x = (idx % columns) * hStep
-        local y = MICRO_LAYOUT_BASE_Y + math.floor(idx / columns) * vStep
-
-        if button.SetPoint == addon._noop then
-            button.SetPoint = UIParent.SetPoint
-        end
-        button:ClearAllPoints()
-        button:SetPoint("BOTTOMLEFT", menu, "BOTTOMRIGHT", x, y)
-        --button.SetPoint = addon._noop
-    end
+    -- Keep total width centered over the exact number of visible buttons
+    local pad = hStep - buttonWidth
+    local totalWidth = slot * buttonWidth + math.max(0, slot - 1) * pad
+    local totalHeight = buttonHeight
 
     local menuScale = config.scale_menu or 1
     local overlayWidth = (totalWidth + 10) * menuScale
@@ -1920,6 +2115,7 @@ local function LayoutMicroButtons()
         menu:ClearAllPoints()
         menu:SetPoint("BOTTOMRIGHT", menu.editorFrame, "CENTER", menuOffX, menuOffY)
     end
+    
 end
 
 -- A client shipping its own micro button can be short a state texture (#473: Whitemane's
@@ -2023,9 +2219,10 @@ local function layoutMicroButtons(xOffset)
 
     for i = 1, #MICRO_BUTTONS do
         local button = MICRO_BUTTONS[i]
-        if button and not button.dragonUISuppressed then
+        if button and (button == _G.CollectionsMicroButton or not button.dragonUISuppressed) then
             local buttonName = button:GetName():gsub('MicroButton', '')
             local name = string.lower(buttonName);
+            if name == "companions" then name = "collections" end
 
             CaptureOriginalHandlers(button)
 
@@ -2251,7 +2448,7 @@ local function layoutMicroButtons(xOffset)
     end
     LayoutMicroButtons()
     UpdateCharacterPortraitVisibility()
-
+    ForceLFDEyeIcon()
     -- Latency strip on HelpMicroButton: green / yellow / red from GetNetStats.
     local showLatency = addon.db.profile.micromenu.show_latency_indicator
     if showLatency and HelpMicroButton then
@@ -2479,10 +2676,21 @@ function addon.RefreshBags()
 end
 
 local function ApplyLFGFrameStyle()
-    if not MiniMapLFGFrameIcon then return end
+    if not MiniMapLFGFrame or not MiniMapLFGFrameIcon then return end
     MiniMapLFGFrameIcon:SetScale(1.5)
-    MiniMapLFGFrameBorder:SetTexture(nil)
-    MiniMapLFGFrame.eye.texture:SetTexture(addon._dir .. 'Micromenu\\uigroupfinderflipbookeye.tga')
+    if MiniMapLFGFrameBorder then
+        MiniMapLFGFrameBorder:SetTexture(nil)
+    end
+    if MiniMapLFGFrame.eye and MiniMapLFGFrame.eye.texture then
+        MiniMapLFGFrame.eye.texture:SetTexture(addon._dir .. 'Micromenu\\uigroupfinderflipbookeye.tga')
+    end
+
+    local menu = _G.DragonUI_MicroButtonBar
+    if menu and not InCombatLockdown() then
+        MiniMapLFGFrame:SetParent(menu)
+        MiniMapLFGFrame:ClearAllPoints()
+        MiniMapLFGFrame:SetPoint("RIGHT", menu, "LEFT", -8, 70)
+    end
 end
 
 local function ReanchorLFDStatus()
@@ -2583,7 +2791,7 @@ local function ApplyMicromenuSystem()
         return -180
     end
 
-    addon.package:Subscribe(function(self, event)
+ addon.package:Subscribe(function(self, event)
         if not IsModuleEnabled() then return end
 
         ScheduleBagSlotIconRefreshes()
@@ -2593,8 +2801,17 @@ local function ApplyMicromenuSystem()
         end
 
         HideUnwantedBagFrames()
-    end, 'PLAYER_ENTERING_WORLD');
 
+        -- Re-run layout & eye icon after initial login once server buttons finish loading
+        if addon.core and addon.core.ScheduleTimer then
+            addon.core:ScheduleTimer(function()
+                if IsModuleEnabled() and not InCombatLockdown() then
+                    LayoutMicroButtons()
+                    ForceLFDEyeIcon()
+                end
+            end, 0.5)
+        end
+    end, 'PLAYER_ENTERING_WORLD');
     addon.package:Subscribe(function()
         local xOffset = ResolveMicroStripOffset()
 
@@ -2675,6 +2892,8 @@ local function ApplyMicromenuSystem()
             HideUnwantedBagFrames()
         end
     end, 'PLAYER_EQUIPMENT_CHANGED')
+
+    
 end
 
 -- ============================================================================

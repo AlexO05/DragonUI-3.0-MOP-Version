@@ -100,9 +100,12 @@ end
 local function ApplyHotkeyTypography(hotkey)
     if not hotkey then return end
     EnsureHotkeyStyleCache()
-    hotkey:SetFont(HotkeyFontFor(hotkey, hotkeyStyle.font), hotkeyStyle.size, hotkeyStyle.flags)
-    hotkey:SetShadowOffset(-1.3, -1.1)
-    hotkey:SetShadowColor(hotkeyStyle.sr, hotkeyStyle.sg, hotkeyStyle.sb, hotkeyStyle.sa)
+    local fontPath, fontSize = hotkey:GetFont()
+    if fontPath and fontSize then
+        hotkey:SetFont(fontPath, fontSize, "OUTLINE")
+    end
+    hotkey:SetShadowOffset(0, 0)
+    hotkey:SetShadowColor(0, 0, 0, 0)
 end
 
 local function ApplyHotkeyBoundColor(hotkey)
@@ -1491,3 +1494,11 @@ hooksecurefunc("SetCVar", function(name, value)
         end
     end
 end)
+
+if CompactUnitFrame_UpdateMaxHealth then
+    local orig = CompactUnitFrame_UpdateMaxHealth
+    CompactUnitFrame_UpdateMaxHealth = function(frame)
+        if not frame or not frame.displayedUnit then return end
+        return orig(frame)
+    end
+end

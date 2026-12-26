@@ -56,11 +56,14 @@ end
 
 local function spellBookIds()
     local found = {}
+    local getSpellName = GetSpellName or GetSpellBookItemName
+    if not getSpellName then return found end
+
     local i = 1
     while true do
-        local name = GetSpellName(i, BOOKTYPE_SPELL)
+        local name = getSpellName(i, BOOKTYPE_SPELL)
         if not name then break end
-        local link = GetSpellLink(i, BOOKTYPE_SPELL)
+        local link = GetSpellLink and GetSpellLink(i, BOOKTYPE_SPELL)
         local id = link and tonumber(link:match("spell:(%d+)"))
         if id then found[id] = i end
         i = i + 1
@@ -90,10 +93,13 @@ end
 -- Expanding a collapsed skill header shows its lines; it is folded back right after reading.
 local function skillLines()
     local lines, refold = {}, {}
+    if not GetNumSkillLines or not GetSkillLineInfo then
+        return lines
+    end
     local i = 1
     while i <= GetNumSkillLines() do
         local headerName, isHeader, isExpanded = GetSkillLineInfo(i)
-        if isHeader and not isExpanded then
+        if isHeader and not isExpanded and ExpandSkillHeader then
             ExpandSkillHeader(i)
             refold[#refold + 1] = headerName
         end

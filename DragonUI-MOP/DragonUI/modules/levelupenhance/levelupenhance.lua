@@ -1158,10 +1158,14 @@ function addon.ApplyLevelUpEnhanceSystem()
         CreateBanner()
         RegisterEditor()
     end
+    
     ApplyWidgetPosition()
     ApplyScale()
     for _, event in ipairs(EVENTS) do eventFrame:RegisterEvent(event) end
-
+    if _G.LevelUpDisplay then
+    _G.LevelUpDisplay:UnregisterEvent("PLAYER_LEVEL_UP")
+    _G.LevelUpDisplay:Hide()
+    end
     local level = UnitLevel("player")
     if level and level > 0 then
         shownLevel = max(shownLevel or 0, level)
